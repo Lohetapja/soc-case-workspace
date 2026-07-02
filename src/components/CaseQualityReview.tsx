@@ -11,6 +11,7 @@ const GROUPS: { id: QualityCheckGroup; title: string }[] = [
   { id: 'evidence', title: 'Evidence and timeline' },
   { id: 'reasoning', title: 'Analyst reasoning' },
   { id: 'mitre', title: 'ATT&CK mapping' },
+  { id: 'queries', title: 'Query Workbook' },
   { id: 'agents', title: 'Agent contributions' },
   { id: 'closure', title: 'Closure and report readiness' },
 ]
@@ -31,6 +32,7 @@ const GROUP_TARGET: Partial<Record<QualityCheckGroup, { anchorId: string; label:
   evidence: { anchorId: 'case-anchor-evidence', label: 'Evidence' },
   reasoning: { anchorId: 'case-anchor-findings', label: 'Findings & Decision Journal' },
   mitre: { anchorId: 'case-anchor-mitre', label: 'MITRE Mapping' },
+  queries: { anchorId: 'case-anchor-queries', label: 'Query Workbook' },
   closure: { anchorId: 'case-anchor-closure', label: 'Closure & Recommendations' },
 }
 

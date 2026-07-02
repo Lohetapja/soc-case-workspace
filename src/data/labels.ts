@@ -13,6 +13,8 @@ import type {
   FindingStatus,
   LabDisclosureState,
   LabWriteupStatus,
+  QueryLanguage,
+  QueryStatus,
   QuestionStatus,
   RecommendationCategory,
   RecommendationPriority,
@@ -148,6 +150,18 @@ export const questionStatusLabels: Record<QuestionStatus, string> = {
   open: 'Open',
   answered: 'Answered',
   not_applicable: 'Not applicable',
+}
+
+export const queryLanguageLabels: Record<QueryLanguage, string> = {
+  kql: 'KQL',
+  spl: 'Splunk SPL',
+  elastic: 'Elastic',
+}
+
+export const queryStatusLabels: Record<QueryStatus, string> = {
+  draft: 'Draft',
+  educational_example: 'Educational example',
+  validated_sample: 'Validated on sample data',
 }
 
 export const findingCategoryLabels: Record<FindingCategory, string> = {

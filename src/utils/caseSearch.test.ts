@@ -37,6 +37,15 @@ describe('searchCases', () => {
     expect(results.some((r) => r.type === 'mitre' && r.caseId === withMitre!.id)).toBe(true)
   })
 
+  it('finds documented queries by language and query text', () => {
+    const withQuery = demoCases.find((c) => (c.queries ?? []).length > 0)
+    expect(withQuery).toBeTruthy()
+    const byText = searchCases(demoCases, 'DeviceProcessEvents')
+    expect(byText.some((r) => r.type === 'query')).toBe(true)
+    const byLanguage = searchCases(demoCases, 'Splunk')
+    expect(byLanguage.some((r) => r.type === 'query')).toBe(true)
+  })
+
   it('returns no results for text that does not exist', () => {
     const results = searchCases(demoCases, 'zzzznotpresentquery')
     expect(results).toEqual([])

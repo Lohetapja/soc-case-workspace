@@ -9,6 +9,8 @@ import {
   labDisclosureStateLabels,
   labWriteupStatusLabels,
   priorityLabels,
+  queryLanguageLabels,
+  queryStatusLabels,
   questionStatusLabels,
   recommendationCategoryLabels,
   recommendationStatusLabels,
@@ -48,6 +50,7 @@ export function buildCaseReport(socCase: SocCase): string {
     timeline(socCase, evidenceTitle),
     findings(socCase, evidenceTitle, timelineTitle),
     mitreMapping(socCase, findingTitle, evidenceTitle),
+    queryAppendix(socCase, evidenceTitle, findingTitle),
     decisionJournal(socCase),
     closureRationale(socCase),
     recommendations(socCase),
@@ -216,6 +219,28 @@ function mitreMapping(socCase: SocCase, findingTitle: TitleMap, evidenceTitle: T
     return lines.join('\n')
   })
   return `${head}\n\n${blocks.join('\n\n')}`
+}
+
+function queryAppendix(socCase: SocCase, evidenceTitle: TitleMap, findingTitle: TitleMap): string | null {
+  const queries = socCase.queries ?? []
+  if (queries.length === 0) return null
+  const head = '## Query appendix (educational examples)'
+  const intro =
+    '_Documented KQL / Splunk SPL / Elastic examples showing how this case would be investigated. Synthetic and educational — not executed, and not production-ready detections._'
+  const blocks = queries.map((entry) => {
+    const meta = `${queryLanguageLabels[entry.language]} · ${entry.dataSource || 'source not set'} · ${queryStatusLabels[entry.status]}`
+    const lines = [`### ${entry.title}`, `_${meta}_`, '', '```', entry.query, '```']
+    if (entry.goal) lines.push('', `**Looks for:** ${entry.goal}`)
+    if (entry.truePositive) lines.push(`**True positive:** ${entry.truePositive}`)
+    if (entry.falsePositives) lines.push(`**False positives:** ${entry.falsePositives}`)
+    if (entry.interpretation) lines.push(`**Interpretation:** ${entry.interpretation}`)
+    const findings = titlesFor(entry.relatedFindingIds, findingTitle)
+    if (findings.length) lines.push(`**Supporting findings:** ${findings.join(', ')}`)
+    const evidence = titlesFor(entry.relatedEvidenceIds, evidenceTitle)
+    if (evidence.length) lines.push(`**Supporting evidence:** ${evidence.join(', ')}`)
+    return lines.join('\n')
+  })
+  return `${head}\n\n${intro}\n\n${blocks.join('\n\n')}`
 }
 
 function recommendations(socCase: SocCase): string {

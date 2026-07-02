@@ -11,6 +11,8 @@ import {
   labDisclosureStateLabels,
   labWriteupStatusLabels,
   priorityLabels,
+  queryLanguageLabels,
+  queryStatusLabels,
   questionStatusLabels,
   recommendationCategoryLabels,
   recommendationStatusLabels,
@@ -360,6 +362,40 @@ export function ReadOnlyCasePage({
           </ul>
         )}
       </section>
+
+      {(socCase.queries ?? []).length > 0 && (
+        <section className="card viewer-section">
+          <h2 className="detail-section__title">
+            Query Workbook {sectionCount(socCase.queries!.length)}
+          </h2>
+          <p className="viewer-section-help">
+            Documented, educational KQL / Splunk SPL / Elastic examples — synthetic, not executed,
+            and not production detections.
+          </p>
+          <ul className="viewer-list">
+            {socCase.queries!.map((entry) => {
+              const findings = joinTitles(entry.relatedFindingIds, findingTitleById)
+              const evidence = joinTitles(entry.relatedEvidenceIds, evidenceTitleById)
+              return (
+                <li key={entry.id}>
+                  <strong>{entry.title}</strong>
+                  <span className="viewer-meta">
+                    {queryLanguageLabels[entry.language]}
+                    {entry.dataSource ? ` · ${entry.dataSource}` : ''} · {queryStatusLabels[entry.status]}
+                  </span>
+                  <pre className="query-card__code"><code>{entry.query}</code></pre>
+                  {entry.goal && <p><strong>Looks for:</strong> {entry.goal}</p>}
+                  {entry.truePositive && <p><strong>True positive:</strong> {entry.truePositive}</p>}
+                  {entry.falsePositives && <p><strong>False positives:</strong> {entry.falsePositives}</p>}
+                  {entry.interpretation && <p><strong>Interpretation:</strong> {entry.interpretation}</p>}
+                  {findings && <span className="viewer-meta">Supporting findings: {findings}</span>}
+                  {evidence && <span className="viewer-meta">Supporting evidence: {evidence}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="card viewer-section">
         <h2 className="detail-section__title">Closure decision and rationale</h2>

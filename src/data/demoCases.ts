@@ -1,4 +1,4 @@
-import type { SocCase } from '../types'
+import type { QueryEntry, SocCase } from '../types'
 
 /**
  * Synthetic demo cases used to exercise the data model and (for now) preview the
@@ -1557,11 +1557,164 @@ const dataExfilCloudSharing: SocCase = {
   updatedAt: '2026-06-22T17:30:00Z',
 }
 
-/** The synthetic demo cases shipped with the app (also the sample case library). */
-export const demoCases: SocCase[] = [
+const demoCasesBase: SocCase[] = [
   suspiciousPowerShell,
   impossibleTravel,
   malwareEdrAlert,
   suspiciousAdminActivity,
   dataExfilCloudSharing,
 ]
+
+/**
+ * Documented, educational example queries per case (KQL / Splunk SPL / Elastic).
+ * SYNTHETIC and illustrative only — these are never executed and are not
+ * production-ready detections. Attached to the base cases below.
+ */
+const demoQueriesByCase: Record<string, QueryEntry[]> = {
+  'case-ps-outlook': [
+    {
+      id: 'c1-q-kql',
+      title: 'Office application spawning PowerShell',
+      language: 'kql',
+      dataSource: 'DeviceProcessEvents (Microsoft Defender for Endpoint)',
+      query: [
+        'DeviceProcessEvents',
+        '| where Timestamp between (datetime(2026-06-18T00:00:00Z) .. datetime(2026-06-19T00:00:00Z))',
+        '| where InitiatingProcessFileName in~ ("winword.exe", "excel.exe", "outlook.exe")',
+        '| where FileName in~ ("powershell.exe", "pwsh.exe", "cmd.exe")',
+        '| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine',
+        '| order by Timestamp asc',
+      ].join('\n'),
+      goal: 'Find Office/Outlook processes launching a script interpreter — a common macro-execution pattern.',
+      truePositive:
+        'An Office app is the parent of powershell.exe/cmd.exe with an encoded or download-style command line on the affected host.',
+      falsePositives:
+        'Legitimate document automation, sanctioned admin macros, or software that shells out to PowerShell for setup. Validate the command line and user context.',
+      interpretation:
+        'Confirms the Outlook → PowerShell parent/child chain in the process-tree evidence and supports the macro-execution finding.',
+      status: 'validated_sample',
+      relatedEvidenceIds: ['c1-ev-proctree'],
+      relatedFindingIds: ['c1-f-1'],
+    },
+    {
+      id: 'c1-q-spl',
+      title: 'Office application spawning PowerShell (Splunk equivalent)',
+      language: 'spl',
+      dataSource: 'Sysmon EventCode=1 (Process Create) via Splunk',
+      query: [
+        'index=endpoint sourcetype=sysmon EventCode=1',
+        '  (ParentImage="*\\\\winword.exe" OR ParentImage="*\\\\excel.exe" OR ParentImage="*\\\\outlook.exe")',
+        '  (Image="*\\\\powershell.exe" OR Image="*\\\\pwsh.exe" OR Image="*\\\\cmd.exe")',
+        '| table _time host User ParentImage Image CommandLine',
+        '| sort 0 _time',
+      ].join('\n'),
+      goal: 'Splunk/Sysmon equivalent of the Office-spawns-interpreter hunt.',
+      truePositive: 'Sysmon process-create events where an Office parent launches PowerShell or cmd.',
+      falsePositives:
+        'Same as the KQL version — sanctioned macros and automation. Confirm the command line and code signing.',
+      interpretation:
+        'Shows the same behavior would surface in a Splunk/Sysmon pipeline, not just Microsoft Defender.',
+      status: 'educational_example',
+      relatedEvidenceIds: ['c1-ev-proctree'],
+    },
+    {
+      id: 'c1-q-elastic',
+      title: 'Office application spawning PowerShell (Elastic equivalent)',
+      language: 'elastic',
+      dataSource: 'Elastic Defend process events (logs-endpoint.events.process)',
+      query: [
+        'FROM logs-endpoint.events.process',
+        '| WHERE process.parent.name IN ("winword.exe", "excel.exe", "outlook.exe")',
+        '    AND process.name IN ("powershell.exe", "pwsh.exe", "cmd.exe")',
+        '| KEEP @timestamp, host.name, user.name, process.parent.name, process.name, process.command_line',
+        '| SORT @timestamp ASC',
+      ].join('\n'),
+      goal: 'Elastic (ES|QL) equivalent over endpoint process events.',
+      truePositive: 'Endpoint process documents where an Office parent spawns an interpreter.',
+      falsePositives: 'Legitimate automation; validate the command line and user.',
+      interpretation: 'Expresses the same detection idea in Elastic ES|QL for portability.',
+      status: 'educational_example',
+      relatedEvidenceIds: ['c1-ev-proctree'],
+    },
+  ],
+  'case-impossible-travel': [
+    {
+      id: 'c2-q-kql',
+      title: 'Failed sign-ins followed by a success',
+      language: 'kql',
+      dataSource: 'SigninLogs (Microsoft Entra ID)',
+      query: [
+        'SigninLogs',
+        '| where TimeGenerated > ago(24h)',
+        '| summarize Failures = countif(ResultType != 0),',
+        '            Successes = countif(ResultType == 0),',
+        '            FirstSuccess = minif(TimeGenerated, ResultType == 0)',
+        '    by UserPrincipalName, IPAddress',
+        '| where Failures >= 5 and Successes > 0',
+        '| order by FirstSuccess asc',
+      ].join('\n'),
+      goal: 'Surface accounts with a burst of failed sign-ins immediately followed by a success (possible guessing/spray that landed).',
+      truePositive:
+        'An account shows several failures then a success from an unusual IP/location in a short window.',
+      falsePositives:
+        'A shared VPN/CGNAT egress IP used by many users; a user fat-fingering the password before success; a device retrying stale/cached credentials; genuine travel. Correlate with the MFA result, device, and known-travel context before escalating.',
+      interpretation:
+        'Frames the impossible-travel triage: the pattern is suspicious but VPN, travel, and stale-credential explanations must be ruled out — exactly what the MFA evidence and decision journal address.',
+      status: 'educational_example',
+      relatedEvidenceIds: ['c2-ev-signin1', 'c2-ev-signin2', 'c2-ev-mfa'],
+      relatedFindingIds: ['c2-f-1'],
+    },
+  ],
+  'case-malware-edr': [
+    {
+      id: 'c3-q-kql',
+      title: 'Suspicious binary executing from a user-writable path',
+      language: 'kql',
+      dataSource: 'DeviceProcessEvents (Microsoft Defender for Endpoint)',
+      query: [
+        'DeviceProcessEvents',
+        '| where Timestamp > ago(7d)',
+        '| where FolderPath has_any (@"\\Users\\", @"\\AppData\\", @"\\Temp\\", @"\\ProgramData\\")',
+        '| where ProcessCommandLine has_any ("-enc", "-w hidden", "IEX", "DownloadString", "regsvr32", "rundll32")',
+        '| project Timestamp, DeviceName, AccountName, FolderPath, FileName, ProcessCommandLine, SHA256',
+        '| order by Timestamp asc',
+      ].join('\n'),
+      goal: 'Find binaries executing from user-writable directories with suspicious command-line indicators, matching the EDR alert.',
+      truePositive:
+        'A non-standard executable runs from Users/AppData/Temp with encoded/download/LOLBin arguments on the developer workstation.',
+      falsePositives:
+        'Developer tooling, installers, and portable apps legitimately run from these paths. Confirm the file-hash reputation and code signing before acting.',
+      interpretation:
+        'Supports the malicious-execution finding and lets the analyst pivot on the file hash captured in evidence.',
+      status: 'validated_sample',
+      relatedEvidenceIds: ['c3-ev-proctree', 'c3-ev-hash'],
+      relatedFindingIds: ['c3-f-1'],
+    },
+    {
+      id: 'c3-q-spl',
+      title: 'Scope a known-bad file hash across endpoints (Splunk equivalent)',
+      language: 'spl',
+      dataSource: 'Sysmon EventCode=1 (Process Create) via Splunk',
+      query: [
+        'index=endpoint sourcetype=sysmon EventCode=1 Hashes="*SHA256=<synthetic-hash>*"',
+        '| stats count min(_time) as first_seen max(_time) as last_seen values(host) as hosts by Image',
+        '| sort - count',
+      ].join('\n'),
+      goal: 'Size the incident by finding every host where the flagged file hash executed.',
+      truePositive: 'The hash appears on additional hosts beyond the initial detection.',
+      falsePositives:
+        'Hash collisions are effectively impossible; benign only if the hash was mis-attributed. Verify against the original detection and threat-intel.',
+      interpretation:
+        'Turns a single-host EDR alert into a scoping question — did this run elsewhere? — supporting the reimage/containment decision.',
+      status: 'educational_example',
+      relatedEvidenceIds: ['c3-ev-hash', 'c3-ev-hunt'],
+    },
+  ],
+}
+
+/** The synthetic demo cases shipped with the app (also the sample case library). */
+export const demoCases: SocCase[] = demoCasesBase.map((socCase) =>
+  demoQueriesByCase[socCase.id]
+    ? { ...socCase, queries: demoQueriesByCase[socCase.id] }
+    : socCase,
+)

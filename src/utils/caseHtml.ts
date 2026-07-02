@@ -9,6 +9,8 @@ import {
   labDisclosureStateLabels,
   labWriteupStatusLabels,
   priorityLabels,
+  queryLanguageLabels,
+  queryStatusLabels,
   questionStatusLabels,
   recommendationCategoryLabels,
   recommendationStatusLabels,
@@ -59,6 +61,7 @@ const STYLES = `
   .muted { color: #64748b; }
   .meta { color: #64748b; font-size: 13px; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .code { margin: 6px 0 8px; padding: 10px 12px; border-radius: 8px; background: #0b1220; color: #d6e2f5; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; white-space: pre; overflow-x: auto; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 12px; color: #475569; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; font-size: 13px; }
@@ -182,6 +185,26 @@ export function buildCaseHtmlDocument(socCase: SocCase): string {
         .join('')
     : '<p class="muted">No analyst-authored ATT&amp;CK mappings recorded.</p>'
 
+  const queryBlock = (socCase.queries ?? []).length
+    ? section(
+        'Query appendix (educational examples)',
+        `<p class="muted">Documented KQL / Splunk SPL / Elastic examples showing how this case would be investigated. Synthetic and educational — not executed, and not production detections.</p>${(socCase.queries ?? [])
+          .map((entry) => {
+            const findingsSupport = titlesFor(entry.relatedFindingIds, findingTitle)
+            const evidenceSupport = titlesFor(entry.relatedEvidenceIds, evidenceTitle)
+            const meta = `${queryLanguageLabels[entry.language]} · ${entry.dataSource || 'source not set'} · ${queryStatusLabels[entry.status]}`
+            return `<div><h3>${esc(entry.title)}</h3><p class="meta">${esc(meta)}</p><pre class="code">${esc(entry.query)}</pre>${
+              entry.goal ? `<p><strong>Looks for:</strong> ${esc(entry.goal)}</p>` : ''
+            }${entry.truePositive ? `<p><strong>True positive:</strong> ${esc(entry.truePositive)}</p>` : ''}${
+              entry.falsePositives ? `<p><strong>False positives:</strong> ${esc(entry.falsePositives)}</p>` : ''
+            }${entry.interpretation ? `<p><strong>Interpretation:</strong> ${esc(entry.interpretation)}</p>` : ''}${
+              findingsSupport.length ? `<p class="meta">Supporting findings: ${esc(findingsSupport.join(', '))}</p>` : ''
+            }${evidenceSupport.length ? `<p class="meta">Supporting evidence: ${esc(evidenceSupport.join(', '))}</p>` : ''}</div>`
+          })
+          .join('')}`,
+      )
+    : ''
+
   const closureBlock =
     closure && (closure.rationale || closure.recommendedAction || closure.impactSummary)
       ? `<div class="chips"><span class="chip">Classification: ${esc(closure.verdict ? verdictLabels[closure.verdict] : 'Not set')}</span><span class="chip">Closure: ${esc(closure.closureStatus ? closureStatusLabels[closure.closureStatus] : 'Not set')}</span></div>${
@@ -239,6 +262,7 @@ export function buildCaseHtmlDocument(socCase: SocCase): string {
     ${section('Evidence reviewed', evidence)}
     ${section('Decision journal / open questions', questions)}
     ${section('MITRE ATT&CK mappings', mitre)}
+    ${queryBlock}
     ${section('Closure decision and rationale', closureBlock)}
     ${section('Recommendations', recommendations)}
     ${section('Case quality / limitations', qualityBlock)}

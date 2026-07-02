@@ -7,6 +7,8 @@ import {
   findingCategoryLabels,
   findingStatusLabels,
   priorityLabels,
+  queryLanguageLabels,
+  queryStatusLabels,
   questionStatusLabels,
   recommendationCategoryLabels,
   recommendationStatusLabels,
@@ -30,6 +32,7 @@ export type SearchResultType =
   | 'mitre'
   | 'closure'
   | 'recommendation'
+  | 'query'
   | 'lab'
 
 export interface SearchResult {
@@ -57,6 +60,7 @@ export const SEARCH_GROUPS: { type: SearchResultType; label: string }[] = [
   { type: 'mitre', label: 'MITRE Mapping' },
   { type: 'closure', label: 'Closure' },
   { type: 'recommendation', label: 'Recommendation' },
+  { type: 'query', label: 'Query' },
   { type: 'lab', label: 'Lab Notes' },
 ]
 
@@ -271,6 +275,28 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
           query,
         ),
         recommendation.id,
+      )
+    })
+
+    ;(socCase.queries ?? []).forEach((entry) => {
+      push(
+        'query',
+        entry.title,
+        firstMatch(
+          [
+            { label: 'Query title', value: entry.title },
+            { label: 'Language', value: queryLanguageLabels[entry.language] },
+            { label: 'Data source', value: entry.dataSource },
+            { label: 'Query text', value: entry.query },
+            { label: 'Goal', value: entry.goal },
+            { label: 'True positive', value: entry.truePositive },
+            { label: 'False positives', value: entry.falsePositives },
+            { label: 'Interpretation', value: entry.interpretation },
+            { label: 'Status', value: queryStatusLabels[entry.status] },
+          ],
+          query,
+        ),
+        entry.id,
       )
     })
 

@@ -22,6 +22,9 @@ import type {
   LabMetadata,
   LabWriteupStatus,
   MitreMapping,
+  QueryEntry,
+  QueryLanguage,
+  QueryStatus,
   QuestionStatus,
   Recommendation,
   RecommendationCategory,
@@ -334,6 +337,43 @@ export function createRecommendation(input: NewRecommendationInput): Recommendat
     status: input.status,
     description: input.description.trim(),
   }
+}
+
+/** Fields collected from the add-query form (Query Workbook). */
+export interface NewQueryInput {
+  title: string
+  language: QueryLanguage
+  dataSource: string
+  query: string
+  goal: string
+  truePositive: string
+  falsePositives: string
+  interpretation: string
+  status: QueryStatus
+  relatedEvidenceIds: string[]
+  relatedFindingIds: string[]
+}
+
+/** Build a documented query entry from form input (educational, never executed). */
+export function createQueryEntry(input: NewQueryInput): QueryEntry {
+  return {
+    id: generateId('q'),
+    title: input.title.trim(),
+    language: input.language,
+    dataSource: input.dataSource.trim(),
+    query: input.query.trim(),
+    goal: input.goal.trim(),
+    truePositive: input.truePositive.trim(),
+    falsePositives: input.falsePositives.trim(),
+    interpretation: input.interpretation.trim(),
+    status: input.status,
+    relatedEvidenceIds: input.relatedEvidenceIds.length ? input.relatedEvidenceIds : undefined,
+    relatedFindingIds: input.relatedFindingIds.length ? input.relatedFindingIds : undefined,
+  }
+}
+
+export function updateQueryEntry(existing: QueryEntry, input: NewQueryInput): QueryEntry {
+  return { ...existing, ...createQueryEntry(input), id: existing.id }
 }
 
 /** Fields collected from the add-timeline-event form. */

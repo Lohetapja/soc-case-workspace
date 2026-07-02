@@ -12,12 +12,14 @@ import {
   createEvidenceItem,
   createFinding,
   createMitreMapping,
+  createQueryEntry,
   createRecommendation,
   createTimelineEvent,
   updateAnalystQuestion,
   updateEvidenceItem,
   updateFinding,
   updateMitreMapping,
+  updateQueryEntry,
   updateTimelineEvent,
 } from '../data/casesStore'
 import type { AgentContributionStatus } from '../types'
@@ -218,6 +220,26 @@ export function CasesPage({
           updateCase(caseId, (socCase) => ({
             ...socCase,
             mitreMappings: socCase.mitreMappings.filter((mapping) => mapping.id !== mappingId),
+          }))
+        }
+        onAddQuery={(input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            queries: [...(socCase.queries ?? []), createQueryEntry(input)],
+          }))
+        }
+        onUpdateQuery={(queryId, input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            queries: (socCase.queries ?? []).map((entry) =>
+              entry.id === queryId ? updateQueryEntry(entry, input) : entry,
+            ),
+          }))
+        }
+        onRemoveQuery={(queryId) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            queries: (socCase.queries ?? []).filter((entry) => entry.id !== queryId),
           }))
         }
         onAddRecommendation={(input) =>

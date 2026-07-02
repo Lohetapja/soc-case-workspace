@@ -28,4 +28,19 @@ describe('buildCaseReport', () => {
     expect(report).toContain('All data is synthetic')
     expect(report).not.toContain('common follow-ups for this case type')
   })
+
+  it('includes a query appendix when the case has documented queries', () => {
+    const withQuery = demoCases.find((c) => (c.queries ?? []).length > 0)!
+    const report = buildCaseReport(withQuery)
+    expect(report).toContain('## Query appendix (educational examples)')
+    expect(report).toContain(withQuery.queries![0].title)
+    expect(report).toContain('not production-ready detections')
+  })
+
+  it('omits the query appendix when a case has no queries', () => {
+    const noQuery = demoCases.find((c) => (c.queries ?? []).length === 0)
+    if (noQuery) {
+      expect(buildCaseReport(noQuery)).not.toContain('## Query appendix')
+    }
+  })
 })

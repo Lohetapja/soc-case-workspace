@@ -210,6 +210,40 @@ export interface Recommendation {
   status?: RecommendationStatus
 }
 
+/** Query language for a documented (not executed) investigation query. */
+export type QueryLanguage = 'kql' | 'spl' | 'elastic'
+
+/** Maturity of a documented query. Educational only — never a live detection. */
+export type QueryStatus = 'draft' | 'educational_example' | 'validated_sample'
+
+/**
+ * A documented, educational investigation query (KQL / Splunk SPL / Elastic).
+ * This is NOT executed and is not a production detection — it is a synthetic
+ * example that records how an analyst would hunt/validate, with reasoning.
+ */
+export interface QueryEntry {
+  id: string
+  title: string
+  language: QueryLanguage
+  /** The data source / table the query runs against, e.g. "DeviceProcessEvents". */
+  dataSource: string
+  /** The query text itself (synthetic, illustrative). */
+  query: string
+  /** What the query is trying to find. */
+  goal: string
+  /** The signal that would indicate a true positive. */
+  truePositive: string
+  /** Benign patterns that could also match (false positives). */
+  falsePositives: string
+  /** Analyst interpretation of what a match means for the case. */
+  interpretation: string
+  status: QueryStatus
+  /** Evidence this query supports or was validated against. */
+  relatedEvidenceIds?: string[]
+  /** Findings this query supports. */
+  relatedFindingIds?: string[]
+}
+
 /** Kind of analysis pasted from an external agent or analyst tool. */
 export type AgentContributionType =
   | 'summary'
@@ -329,6 +363,8 @@ export interface SocCase {
   findings: Finding[]
   mitreMappings: MitreMapping[]
   recommendations: Recommendation[]
+  /** Optional documented, educational investigation queries (never executed). */
+  queries?: QueryEntry[]
   /** Optional, human-reviewed external analysis. Not evidence. */
   agentContributions?: AgentContribution[]
   /** Present once the case has been classified and closed. */

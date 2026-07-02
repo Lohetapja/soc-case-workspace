@@ -7,6 +7,7 @@ export type QualityCheckGroup =
   | 'evidence'
   | 'reasoning'
   | 'mitre'
+  | 'queries'
   | 'agents'
   | 'closure'
 
@@ -411,6 +412,40 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
             .join(' • ')
         : undefined,
   })
+
+  // Query Workbook — light, non-blocking guidance only. Cases without queries are
+  // NOT flagged as a problem (kept as an optional 'pass'); queries that exist
+  // should still carry an interpretation and false-positive notes.
+  const queries = socCase.queries ?? []
+  if (queries.length === 0) {
+    add({
+      id: 'queries-present',
+      group: 'queries',
+      status: 'pass',
+      title: 'No query examples yet (optional)',
+      guidance:
+        'Optional: add KQL / Splunk SPL / Elastic examples that show how this case was investigated. Useful for portfolio and training cases; not required.',
+    })
+  } else {
+    const weakQueries = queries.filter(
+      (entry) => !entry.interpretation?.trim() || !entry.falsePositives?.trim(),
+    )
+    add({
+      id: 'query-quality',
+      group: 'queries',
+      status: weakQueries.length > 0 ? 'warning' : 'pass',
+      title:
+        weakQueries.length > 0
+          ? `${weakQueries.length} ${weakQueries.length === 1 ? 'query needs' : 'queries need'} an explanation or false-positive note`
+          : `${queries.length} documented ${queries.length === 1 ? 'query' : 'queries'} include reasoning`,
+      guidance:
+        weakQueries.length > 0
+          ? 'Each documented query should explain what it looks for and note the false positives it could produce.'
+          : 'Documented queries include an analyst interpretation and false-positive notes.',
+      detail:
+        weakQueries.length > 0 ? weakQueries.map((entry) => entry.title).join(' • ') : undefined,
+    })
+  }
 
   const contributions = socCase.agentContributions ?? []
   const unreviewedContributions = contributions.filter(

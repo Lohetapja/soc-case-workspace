@@ -8,6 +8,7 @@ import type {
   NewEvidenceInput,
   NewFindingInput,
   NewMitreInput,
+  NewQueryInput,
   NewQuestionInput,
   NewRecommendationInput,
   NewTimelineEventInput,
@@ -35,6 +36,7 @@ import { RecommendationsSection } from './RecommendationsSection'
 import { GuidedModeToggle } from './GuidedModeToggle'
 import { useGuidedMode } from '../hooks/useGuidedMode'
 import { LabTrainingSection } from './LabTrainingSection'
+import { QueryWorkbookSection } from './QueryWorkbookSection'
 
 interface CaseDetailWorkspaceProps {
   socCase: SocCase
@@ -66,6 +68,9 @@ interface CaseDetailWorkspaceProps {
   onAddMitre: (input: NewMitreInput) => void
   onUpdateMitre: (mappingId: string, input: NewMitreInput) => void
   onRemoveMitre: (mappingId: string) => void
+  onAddQuery: (input: NewQueryInput) => void
+  onUpdateQuery: (queryId: string, input: NewQueryInput) => void
+  onRemoveQuery: (queryId: string) => void
   onAddRecommendation: (input: NewRecommendationInput) => void
   onRemoveRecommendation: (recommendationId: string) => void
   onSaveClosure: (input: ClosureInput) => void
@@ -101,6 +106,9 @@ export function CaseDetailWorkspace({
   onAddMitre,
   onUpdateMitre,
   onRemoveMitre,
+  onAddQuery,
+  onUpdateQuery,
+  onRemoveQuery,
   onAddRecommendation,
   onRemoveRecommendation,
   onSaveClosure,
@@ -209,6 +217,17 @@ export function CaseDetailWorkspace({
         onAdd={onAddFinding}
         onUpdate={onUpdateFinding}
         onRemove={onRemoveFinding}
+        guidedMode={guidedMode}
+      />
+
+      <QueryWorkbookSection
+        id="case-anchor-queries"
+        queries={socCase.queries ?? []}
+        evidence={socCase.evidence}
+        findings={socCase.findings}
+        onAdd={onAddQuery}
+        onUpdate={onUpdateQuery}
+        onRemove={onRemoveQuery}
         guidedMode={guidedMode}
       />
 
