@@ -7,6 +7,7 @@ import type {
   NewEntityInput,
   NewEvidenceInput,
   NewFindingInput,
+  NewLogSourceInput,
   NewMitreInput,
   NewQueryInput,
   NewQuestionInput,
@@ -36,6 +37,7 @@ import { RecommendationsSection } from './RecommendationsSection'
 import { GuidedModeToggle } from './GuidedModeToggle'
 import { useGuidedMode } from '../hooks/useGuidedMode'
 import { LabTrainingSection } from './LabTrainingSection'
+import { LogSourceSection } from './LogSourceSection'
 import { QueryWorkbookSection } from './QueryWorkbookSection'
 
 interface CaseDetailWorkspaceProps {
@@ -68,6 +70,9 @@ interface CaseDetailWorkspaceProps {
   onAddMitre: (input: NewMitreInput) => void
   onUpdateMitre: (mappingId: string, input: NewMitreInput) => void
   onRemoveMitre: (mappingId: string) => void
+  onAddLogSource: (input: NewLogSourceInput) => void
+  onUpdateLogSource: (logSourceId: string, input: NewLogSourceInput) => void
+  onRemoveLogSource: (logSourceId: string) => void
   onAddQuery: (input: NewQueryInput) => void
   onUpdateQuery: (queryId: string, input: NewQueryInput) => void
   onRemoveQuery: (queryId: string) => void
@@ -106,6 +111,9 @@ export function CaseDetailWorkspace({
   onAddMitre,
   onUpdateMitre,
   onRemoveMitre,
+  onAddLogSource,
+  onUpdateLogSource,
+  onRemoveLogSource,
   onAddQuery,
   onUpdateQuery,
   onRemoveQuery,
@@ -181,6 +189,16 @@ export function CaseDetailWorkspace({
         onAdd={onAddEvidence}
         onUpdate={onUpdateEvidence}
         onRemove={onRemoveEvidence}
+        guidedMode={guidedMode}
+      />
+
+      <LogSourceSection
+        id="case-anchor-logsources"
+        logSources={socCase.logSources ?? []}
+        evidence={socCase.evidence}
+        onAdd={onAddLogSource}
+        onUpdate={onUpdateLogSource}
+        onRemove={onRemoveLogSource}
         guidedMode={guidedMode}
       />
 

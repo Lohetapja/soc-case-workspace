@@ -12,6 +12,8 @@ import type {
   FindingCategory,
   FindingStatus,
   LabDisclosureState,
+  LogSourceCategory,
+  NistCsfFunction,
   LabWriteupStatus,
   QueryLanguage,
   QueryStatus,
@@ -150,6 +152,26 @@ export const questionStatusLabels: Record<QuestionStatus, string> = {
   open: 'Open',
   answered: 'Answered',
   not_applicable: 'Not applicable',
+}
+
+export const logSourceCategoryLabels: Record<LogSourceCategory, string> = {
+  endpoint: 'Endpoint / process',
+  identity: 'Identity / sign-in',
+  firewall: 'Firewall',
+  proxy_dns: 'Proxy / DNS',
+  windows_event: 'Windows event log',
+  email_gateway: 'Email gateway',
+  cloud_audit: 'Cloud audit',
+  vulnerability_scanner: 'Vulnerability scanner',
+  other: 'Other',
+}
+
+export const nistCsfLabels: Record<NistCsfFunction, string> = {
+  identify: 'Identify',
+  protect: 'Protect',
+  detect: 'Detect',
+  respond: 'Respond',
+  recover: 'Recover',
 }
 
 export const queryLanguageLabels: Record<QueryLanguage, string> = {

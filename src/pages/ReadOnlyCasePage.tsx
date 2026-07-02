@@ -10,6 +10,8 @@ import {
   findingStatusLabels,
   labDisclosureStateLabels,
   labWriteupStatusLabels,
+  logSourceCategoryLabels,
+  nistCsfLabels,
   priorityLabels,
   queryLanguageLabels,
   queryStatusLabels,
@@ -169,6 +171,12 @@ export function ReadOnlyCasePage({
         </div>
         <h2 className="viewer-section-label">Executive summary</h2>
         <p className="viewer-summary">{socCase.summary || 'No executive summary has been recorded.'}</p>
+        {socCase.businessSummary && (
+          <>
+            <h2 className="viewer-section-label">Business / stakeholder summary</h2>
+            <p className="viewer-summary">{socCase.businessSummary}</p>
+          </>
+        )}
         <p className="viewer-share-note">
           Read-only view is generated from local browser data for review by a mentor, senior
           analyst, hiring manager, or non-technical stakeholder. Export Markdown or JSON to share
@@ -232,6 +240,28 @@ export function ReadOnlyCasePage({
           </ul>
         )}
       </section>
+
+      {(socCase.logSources ?? []).length > 0 && (
+        <section className="card viewer-section">
+          <h2 className="detail-section__title">
+            Log source coverage {sectionCount(socCase.logSources!.length)}
+          </h2>
+          <p className="viewer-section-help">
+            Which data sources support the case, and what each can or cannot prove.
+          </p>
+          <ul className="viewer-list">
+            {socCase.logSources!.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.name}</strong>
+                <span className="viewer-meta">{logSourceCategoryLabels[entry.category]}</span>
+                {entry.proves && <p><strong>Proves:</strong> {entry.proves}</p>}
+                {entry.limitations && <p><strong>Limitations:</strong> {entry.limitations}</p>}
+                {entry.exampleFields && <span className="viewer-meta">Example fields: {entry.exampleFields}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card viewer-section">
         <h2 className="detail-section__title">Key findings {sectionCount(socCase.findings.length)}</h2>
@@ -354,6 +384,14 @@ export function ReadOnlyCasePage({
                     {confidenceLabels[mapping.confidence]} confidence
                   </span>
                   <p>{mapping.rationale}</p>
+                  {(mapping.nistCsf || mapping.cisControl || mapping.iso27001) && (
+                    <span className="viewer-meta">
+                      Framework:
+                      {mapping.nistCsf ? ` NIST CSF: ${nistCsfLabels[mapping.nistCsf]}` : ''}
+                      {mapping.cisControl ? ` · CIS: ${mapping.cisControl}` : ''}
+                      {mapping.iso27001 ? ` · ISO 27001: ${mapping.iso27001}` : ''}
+                    </span>
+                  )}
                   {findings && <span className="viewer-meta">Supporting findings: {findings}</span>}
                   {evidence && <span className="viewer-meta">Supporting evidence: {evidence}</span>}
                 </li>

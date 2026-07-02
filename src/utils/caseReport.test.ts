@@ -37,6 +37,20 @@ describe('buildCaseReport', () => {
     expect(report).toContain('not production-ready detections')
   })
 
+  it('includes log source coverage, business summary, and framework mapping when present', () => {
+    const enriched = demoCases.find(
+      (c) => (c.logSources ?? []).length > 0 && c.businessSummary,
+    )!
+    const report = buildCaseReport(enriched)
+    expect(report).toContain('## Log source coverage')
+    expect(report).toContain('## Business / stakeholder summary')
+    expect(report).toContain(enriched.logSources![0].name)
+    const framework = enriched.mitreMappings.find((m) => m.nistCsf || m.cisControl || m.iso27001)
+    if (framework) {
+      expect(report).toContain('**Framework mapping:**')
+    }
+  })
+
   it('omits the query appendix when a case has no queries', () => {
     const noQuery = demoCases.find((c) => (c.queries ?? []).length === 0)
     if (noQuery) {

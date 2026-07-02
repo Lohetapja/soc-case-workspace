@@ -74,6 +74,32 @@ sanitized notes, labs, mentoring, portfolio review, and local practice.
   includes planning docs, decision records, scoped milestones, synthetic-data
   guardrails, and a consistent build workflow.
 
+## Job-market aligned analyst skills demonstrated
+
+The workbench is structured to reflect what SOC / security operations, detection,
+junior IR / DFIR, and technical security roles commonly ask for. In a single case
+you can show:
+
+- **Investigation structure** — alert intake through to a defensible report.
+- **Evidence handling** — concrete artifacts with analyst notes, not loose text.
+- **Local query documentation** — KQL / Splunk SPL / Elastic examples with what
+  they look for, expected true positives, and false positives.
+- **Log-source awareness** — which data sources back the case and what each can or
+  cannot prove (endpoint, Entra ID sign-in, firewall, proxy/DNS, cloud audit…).
+- **Timeline building** — reconstructing the order of activity.
+- **Finding and risk explanation** — conclusions traced back to evidence.
+- **Framework mapping** — MITRE ATT&CK plus NIST CSF / CIS Controls / ISO 27001
+  context, each with a short rationale.
+- **Business-readable summaries** — translating technical findings for
+  non-technical stakeholders.
+- **Remediation planning** — recommendations with priority and next actions.
+- **Report writing** — a clean Markdown report and a static read-only HTML export.
+- **Local-first safety boundaries** — no backend, accounts, cloud sync, or live
+  integrations; synthetic data only.
+
+This is a learning and portfolio workbench. It is **not production-ready**, does
+not replace real SOC tooling, and makes no live connections.
+
 ## What this is not
 
 - **Not a SIEM.** It does not ingest logs, run detections, or query live data.
@@ -81,6 +107,9 @@ sanitized notes, labs, mentoring, portfolio review, and local practice.
   response.
 - **Not a SOAR or ticketing system.** It does not orchestrate response actions,
   assign production work, or integrate with enterprise queues.
+- **Not a live connector or cloud case-management platform.** It makes no live
+  connections to Sentinel, Defender, Splunk, Elastic, or any cloud service, and
+  uses no API keys or OAuth.
 - **Not a production incident response platform.** There is no multi-user
   workflow, authentication, backend, database, or server-side recovery.
 - **Not using real incident data.** The bundled examples are synthetic and should

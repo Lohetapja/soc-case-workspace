@@ -8,6 +8,8 @@ import {
   findingStatusLabels,
   labDisclosureStateLabels,
   labWriteupStatusLabels,
+  logSourceCategoryLabels,
+  nistCsfLabels,
   priorityLabels,
   queryLanguageLabels,
   queryStatusLabels,
@@ -107,6 +109,19 @@ export function buildCaseHtmlDocument(socCase: SocCase): string {
         .join('')}</ul>`
     : '<p class="muted">No affected entities recorded.</p>'
 
+  const logSourcesBlock = (socCase.logSources ?? []).length
+    ? `<ul>${(socCase.logSources ?? [])
+        .map(
+          (entry) =>
+            `<li><strong>${esc(entry.name)}</strong> <span class="meta">(${esc(logSourceCategoryLabels[entry.category])})</span>${
+              entry.proves ? `<br/><strong>Proves:</strong> ${esc(entry.proves)}` : ''
+            }${entry.limitations ? `<br/><strong>Limitations:</strong> ${esc(entry.limitations)}` : ''}${
+              entry.exampleFields ? `<br/><span class="meta">Example fields: ${esc(entry.exampleFields)}</span>` : ''
+            }</li>`,
+        )
+        .join('')}</ul>`
+    : ''
+
   const findings = socCase.findings.length
     ? socCase.findings
         .map((finding) => {
@@ -174,11 +189,18 @@ export function buildCaseHtmlDocument(socCase: SocCase): string {
         .map((mapping) => {
           const findingsSupport = titlesFor(mapping.relatedFindingIds, findingTitle)
           const evidenceSupport = titlesFor(mapping.relatedEvidenceIds, evidenceTitle)
+          const frameworks = [
+            mapping.nistCsf && `NIST CSF: ${nistCsfLabels[mapping.nistCsf]}`,
+            mapping.cisControl && `CIS: ${mapping.cisControl}`,
+            mapping.iso27001 && `ISO 27001: ${mapping.iso27001}`,
+          ].filter(Boolean) as string[]
           return `<div><h3>${esc(mapping.techniqueId)} — ${esc(mapping.techniqueName)}</h3><div class="chips">${
             mapping.tactic ? `<span class="chip">${esc(mapping.tactic)}</span>` : ''
           }<span class="chip">${esc(confidenceLabels[mapping.confidence])} confidence</span></div><p>${
             mapping.rationale ? esc(mapping.rationale) : '<span class="muted">No analyst rationale recorded.</span>'
-          }</p>${findingsSupport.length ? `<p class="meta">Supporting findings: ${esc(findingsSupport.join(', '))}</p>` : ''}${
+          }</p>${frameworks.length ? `<p class="meta">Framework: ${esc(frameworks.join(' · '))}</p>` : ''}${
+            findingsSupport.length ? `<p class="meta">Supporting findings: ${esc(findingsSupport.join(', '))}</p>` : ''
+          }${
             evidenceSupport.length ? `<p class="meta">Supporting evidence: ${esc(evidenceSupport.join(', '))}</p>` : ''
           }</div>`
         })
@@ -255,8 +277,10 @@ export function buildCaseHtmlDocument(socCase: SocCase): string {
     <div class="chips">${chips}</div>
     <div class="disclaimer">This is a static read-only export. It does not connect to SOC Case Workspace or any external system. All data is synthetic / sanitized for learning and review only.</div>
     ${section('Executive summary', `<p>${esc(socCase.summary) || '<span class="muted">No executive summary has been recorded.</span>'}</p>`)}
+    ${socCase.businessSummary ? section('Business / stakeholder summary', `<p>${esc(socCase.businessSummary)}</p>`) : ''}
     ${section('Case metadata', metadata)}
     ${section('Affected entities', entities)}
+    ${logSourcesBlock ? section('Log source coverage', logSourcesBlock) : ''}
     ${section('Key findings', findings)}
     ${section('Timeline of activity', timeline)}
     ${section('Evidence reviewed', evidence)}

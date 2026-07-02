@@ -23,6 +23,7 @@ export function CaseMetadataSection({ id, socCase, onSave }: CaseMetadataSection
   const [severity, setSeverity] = useState(socCase.severity)
   const [status, setStatus] = useState(socCase.status)
   const [owner, setOwner] = useState(socCase.owner)
+  const [businessSummary, setBusinessSummary] = useState(socCase.businessSummary ?? '')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function CaseMetadataSection({ id, socCase, onSave }: CaseMetadataSection
     setSeverity(socCase.severity)
     setStatus(socCase.status)
     setOwner(socCase.owner)
+    setBusinessSummary(socCase.businessSummary ?? '')
   }, [socCase])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -48,7 +50,7 @@ export function CaseMetadataSection({ id, socCase, onSave }: CaseMetadataSection
       setError('Choose valid source, severity, and status values.')
       return
     }
-    onSave({ title, summary, source, severity, status, owner })
+    onSave({ title, summary, source, severity, status, owner, businessSummary })
     setError(null)
     setEditing(false)
   }
@@ -98,6 +100,16 @@ export function CaseMetadataSection({ id, socCase, onSave }: CaseMetadataSection
             <label className="form__label" htmlFor="meta-owner">Owner</label>
             <input id="meta-owner" className="form__input" value={owner} onChange={(event) => setOwner(event.target.value)} placeholder="Analyst name or unassigned" />
           </div>
+          <div className="form__field">
+            <label className="form__label" htmlFor="meta-business">Business / stakeholder summary</label>
+            <textarea
+              id="meta-business"
+              className="form__textarea"
+              value={businessSummary}
+              onChange={(event) => setBusinessSummary(event.target.value)}
+              placeholder="Plain-language explanation for a non-technical stakeholder."
+            />
+          </div>
           {error && <p className="form__error" role="alert">{error}</p>}
           <div className="form__actions">
             <button type="submit" className="btn">Save case context</button>
@@ -105,7 +117,14 @@ export function CaseMetadataSection({ id, socCase, onSave }: CaseMetadataSection
           </div>
         </form>
       ) : (
-        <p className="detail-text">{socCase.summary || 'No summary provided.'}</p>
+        <>
+          <p className="detail-text">{socCase.summary || 'No summary provided.'}</p>
+          {socCase.businessSummary && (
+            <p className="detail-text detail-business-summary">
+              <strong>Business summary:</strong> {socCase.businessSummary}
+            </p>
+          )}
+        </>
       )}
     </section>
   )

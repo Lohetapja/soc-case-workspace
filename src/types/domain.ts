@@ -162,7 +162,14 @@ export interface Finding {
   relatedTimelineEventIds?: string[]
 }
 
-/** A mapping from a case finding to a MITRE ATT&CK technique. */
+/** NIST Cybersecurity Framework core function. */
+export type NistCsfFunction = 'identify' | 'protect' | 'detect' | 'respond' | 'recover'
+
+/**
+ * A mapping from a case finding to a MITRE ATT&CK technique, optionally tagged
+ * with additional framework context (NIST CSF / CIS / ISO 27001) so the case
+ * demonstrates framework thinking beyond ATT&CK.
+ */
 export interface MitreMapping {
   id: string
   /** ATT&CK tactic name, e.g. "Execution". */
@@ -174,9 +181,47 @@ export interface MitreMapping {
   /** Why this technique applies to the case (analyst-authored). */
   rationale: string
   confidence: Confidence
+  /** Optional NIST CSF function this activity relates to. */
+  nistCsf?: NistCsfFunction
+  /** Optional CIS Control (free text, e.g. "Account Management"). */
+  cisControl?: string
+  /** Optional ISO 27001 concept (free text, e.g. "logging and monitoring"). */
+  iso27001?: string
   /** Findings supporting the mapping. */
   relatedFindingIds?: string[]
   /** Evidence supporting the mapping. */
+  relatedEvidenceIds?: string[]
+}
+
+/** Category of a log/data source. */
+export type LogSourceCategory =
+  | 'endpoint'
+  | 'identity'
+  | 'firewall'
+  | 'proxy_dns'
+  | 'windows_event'
+  | 'email_gateway'
+  | 'cloud_audit'
+  | 'vulnerability_scanner'
+  | 'other'
+
+/**
+ * A log/data source used (or that should be used) in the investigation. Records
+ * what the source can prove and where its visibility ends — demonstrating that an
+ * analyst understands where evidence comes from and its limits.
+ */
+export interface LogSource {
+  id: string
+  /** Source name, e.g. "DeviceProcessEvents (MDE)" or "Entra ID sign-in logs". */
+  name: string
+  category: LogSourceCategory
+  /** What this source helps prove. */
+  proves: string
+  /** Limitations / missing visibility. */
+  limitations: string
+  /** Optional example fields, e.g. "InitiatingProcessFileName, ProcessCommandLine". */
+  exampleFields?: string
+  /** Evidence that came from this source. */
   relatedEvidenceIds?: string[]
 }
 
@@ -363,6 +408,10 @@ export interface SocCase {
   findings: Finding[]
   mitreMappings: MitreMapping[]
   recommendations: Recommendation[]
+  /** Optional log/data sources used in the investigation. */
+  logSources?: LogSource[]
+  /** Optional plain-language summary for non-technical stakeholders. */
+  businessSummary?: string
   /** Optional documented, educational investigation queries (never executed). */
   queries?: QueryEntry[]
   /** Optional, human-reviewed external analysis. Not evidence. */

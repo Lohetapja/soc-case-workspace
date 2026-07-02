@@ -30,6 +30,36 @@ const guideCards = [
       'Map behavior you can explain. Include technique ID, tactic, confidence, and a rationale tied to evidence or a finding.',
   },
   {
+    title: 'Why log sources matter',
+    body:
+      'Evidence comes from somewhere. Recording which log sources you used — and what each can and cannot prove — shows you understand coverage, blind spots, and retention limits, not just the alerts you were handed.',
+  },
+  {
+    title: 'Why query examples matter',
+    body:
+      'Documenting the KQL / Splunk SPL / Elastic queries you would run shows how you investigate and validate, not just what you concluded. Explain what each query looks for and what a match means.',
+  },
+  {
+    title: 'Why false positives matter',
+    body:
+      'A query or alert that fires is not a finding. Always note the benign explanations (VPN, travel, automation, stale credentials) that could produce the same signal, and how you ruled them out.',
+  },
+  {
+    title: 'Why framework mapping should include rationale',
+    body:
+      'Companies often think in NIST CSF, CIS Controls, and ISO 27001 as well as MITRE ATT&CK. Tag mappings with a short reason so the control context is defensible, not just a label.',
+  },
+  {
+    title: 'Why business summaries matter',
+    body:
+      'Translate the technical finding into plain language a manager or stakeholder can act on. "Outlook launched an encoded PowerShell command" becomes "a phishing email may have triggered suspicious code, review before closure."',
+  },
+  {
+    title: 'Why remediation needs verification',
+    body:
+      'A recommendation is not done until it is verified. For each action, note the owner, status, and how you would confirm it actually worked — that is what turns analysis into improvement.',
+  },
+  {
     title: 'How to write closure rationale',
     body:
       'Closure should state the classification, supporting evidence, remaining uncertainty, impact, and recommended next action.',

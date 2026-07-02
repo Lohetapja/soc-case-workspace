@@ -6,6 +6,8 @@ import {
   evidenceTypeLabels,
   findingCategoryLabels,
   findingStatusLabels,
+  logSourceCategoryLabels,
+  nistCsfLabels,
   priorityLabels,
   queryLanguageLabels,
   queryStatusLabels,
@@ -26,6 +28,7 @@ export type SearchResultType =
   | 'case'
   | 'entity'
   | 'evidence'
+  | 'logsource'
   | 'timeline'
   | 'question'
   | 'finding'
@@ -54,6 +57,7 @@ export const SEARCH_GROUPS: { type: SearchResultType; label: string }[] = [
   { type: 'case', label: 'Case' },
   { type: 'entity', label: 'Affected Entity' },
   { type: 'evidence', label: 'Evidence' },
+  { type: 'logsource', label: 'Log Source' },
   { type: 'timeline', label: 'Timeline' },
   { type: 'question', label: 'Decision Journal' },
   { type: 'finding', label: 'Finding' },
@@ -131,11 +135,30 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
         [
           { label: 'Case title', value: socCase.title },
           { label: 'Case summary', value: socCase.summary },
+          { label: 'Business summary', value: socCase.businessSummary },
         ],
         query,
       ),
       'meta',
     )
+
+    ;(socCase.logSources ?? []).forEach((entry) => {
+      push(
+        'logsource',
+        entry.name,
+        firstMatch(
+          [
+            { label: 'Source name', value: entry.name },
+            { label: 'Category', value: logSourceCategoryLabels[entry.category] },
+            { label: 'Proves', value: entry.proves },
+            { label: 'Limitations', value: entry.limitations },
+            { label: 'Example fields', value: entry.exampleFields },
+          ],
+          query,
+        ),
+        entry.id,
+      )
+    })
 
     socCase.affectedEntities.forEach((entity) => {
       push(
@@ -233,6 +256,9 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
             { label: 'Technique name', value: mapping.techniqueName },
             { label: 'Tactic', value: mapping.tactic },
             { label: 'Rationale', value: mapping.rationale },
+            { label: 'NIST CSF', value: mapping.nistCsf ? nistCsfLabels[mapping.nistCsf] : undefined },
+            { label: 'CIS Control', value: mapping.cisControl },
+            { label: 'ISO 27001', value: mapping.iso27001 },
             { label: 'Confidence', value: confidenceLabels[mapping.confidence] },
           ],
           query,

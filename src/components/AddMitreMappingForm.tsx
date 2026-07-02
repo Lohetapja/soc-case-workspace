@@ -1,10 +1,33 @@
 import { useState, type FormEvent } from 'react'
-import type { Confidence, EvidenceItem, Finding } from '../types'
+import type { Confidence, EvidenceItem, Finding, NistCsfFunction } from '../types'
 import type { NewMitreInput } from '../data/casesStore'
-import { confidenceLabels } from '../data/labels'
+import { confidenceLabels, nistCsfLabels } from '../data/labels'
 import { isAllowedValue } from '../utils/formValidation'
 
 const confidenceOptions = Object.keys(confidenceLabels) as Confidence[]
+const nistCsfOptions = Object.keys(nistCsfLabels) as NistCsfFunction[]
+
+/** Suggested CIS Controls / ISO 27001 concepts offered as datalist hints. */
+const cisControlSuggestions = [
+  'Inventory and Control of Enterprise Assets',
+  'Account Management',
+  'Access Control Management',
+  'Audit Log Management',
+  'Email and Web Browser Protections',
+  'Malware Defenses',
+  'Data Protection',
+  'Incident Response Management',
+  'Vulnerability Management',
+]
+const iso27001Suggestions = [
+  'access control',
+  'logging and monitoring',
+  'incident management',
+  'vulnerability management',
+  'asset management',
+  'supplier/cloud security',
+  'business continuity',
+]
 
 interface AddMitreMappingFormProps {
   findings: Finding[]
@@ -21,6 +44,9 @@ export function AddMitreMappingForm({ findings, evidence, onAdd, onCancel, initi
   const [tactic, setTactic] = useState(initialValue?.tactic ?? '')
   const [confidence, setConfidence] = useState<Confidence>(initialValue?.confidence ?? 'medium')
   const [rationale, setRationale] = useState(initialValue?.rationale ?? '')
+  const [nistCsf, setNistCsf] = useState<NistCsfFunction | ''>(initialValue?.nistCsf ?? '')
+  const [cisControl, setCisControl] = useState(initialValue?.cisControl ?? '')
+  const [iso27001, setIso27001] = useState(initialValue?.iso27001 ?? '')
   const [findingIds, setFindingIds] = useState<string[]>(initialValue?.relatedFindingIds ?? [])
   const [evidenceIds, setEvidenceIds] = useState<string[]>(initialValue?.relatedEvidenceIds ?? [])
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +72,9 @@ export function AddMitreMappingForm({ findings, evidence, onAdd, onCancel, initi
       tactic,
       confidence,
       rationale,
+      nistCsf,
+      cisControl,
+      iso27001,
       relatedFindingIds: findingIds,
       relatedEvidenceIds: evidenceIds,
     })
@@ -113,6 +142,54 @@ export function AddMitreMappingForm({ findings, evidence, onAdd, onCancel, initi
           placeholder="Why this technique applies — the analyst's reasoning (synthetic data only)."
         />
       </div>
+
+      <fieldset className="form__framework">
+        <legend>Framework mapping (optional)</legend>
+        <div className="form__row--inline">
+          <div className="form__field">
+            <label className="form__label" htmlFor="mt-nist">NIST CSF function</label>
+            <select
+              id="mt-nist"
+              className="form__select"
+              value={nistCsf}
+              onChange={(event) => setNistCsf(event.target.value as NistCsfFunction | '')}
+            >
+              <option value="">None</option>
+              {nistCsfOptions.map((value) => (
+                <option key={value} value={value}>{nistCsfLabels[value]}</option>
+              ))}
+            </select>
+          </div>
+          <div className="form__field">
+            <label className="form__label" htmlFor="mt-cis">CIS Control</label>
+            <input
+              id="mt-cis"
+              className="form__input"
+              value={cisControl}
+              onChange={(event) => setCisControl(event.target.value)}
+              list="mt-cis-options"
+              placeholder="e.g. Account Management"
+            />
+            <datalist id="mt-cis-options">
+              {cisControlSuggestions.map((value) => <option key={value} value={value} />)}
+            </datalist>
+          </div>
+          <div className="form__field">
+            <label className="form__label" htmlFor="mt-iso">ISO 27001 concept</label>
+            <input
+              id="mt-iso"
+              className="form__input"
+              value={iso27001}
+              onChange={(event) => setIso27001(event.target.value)}
+              list="mt-iso-options"
+              placeholder="e.g. logging and monitoring"
+            />
+            <datalist id="mt-iso-options">
+              {iso27001Suggestions.map((value) => <option key={value} value={value} />)}
+            </datalist>
+          </div>
+        </div>
+      </fieldset>
 
       {findings.length > 0 && (
         <fieldset className="form__checks">

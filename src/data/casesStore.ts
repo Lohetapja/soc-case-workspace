@@ -21,7 +21,10 @@ import type {
   LabDisclosureState,
   LabMetadata,
   LabWriteupStatus,
+  LogSource,
+  LogSourceCategory,
   MitreMapping,
+  NistCsfFunction,
   QueryEntry,
   QueryLanguage,
   QueryStatus,
@@ -245,6 +248,9 @@ export function createCase(input: NewCaseInput): SocCase {
         rationale:
           technique.rationale ??
           `Possible technique from the "${template.name}" template — validate against evidence.`,
+        nistCsf: '',
+        cisControl: '',
+        iso27001: '',
         relatedFindingIds: [],
         relatedEvidenceIds: [],
       }),
@@ -299,6 +305,8 @@ export interface CaseMetadataInput {
   severity: Severity
   status: CaseStatus
   owner: string
+  /** Plain-language summary for non-technical stakeholders. */
+  businessSummary: string
 }
 
 /** Fields collected from the add-affected-entity form. */
@@ -337,6 +345,32 @@ export function createRecommendation(input: NewRecommendationInput): Recommendat
     status: input.status,
     description: input.description.trim(),
   }
+}
+
+/** Fields collected from the add-log-source form. */
+export interface NewLogSourceInput {
+  name: string
+  category: LogSourceCategory
+  proves: string
+  limitations: string
+  exampleFields: string
+  relatedEvidenceIds: string[]
+}
+
+export function createLogSource(input: NewLogSourceInput): LogSource {
+  return {
+    id: generateId('ls'),
+    name: input.name.trim(),
+    category: input.category,
+    proves: input.proves.trim(),
+    limitations: input.limitations.trim(),
+    exampleFields: input.exampleFields.trim() || undefined,
+    relatedEvidenceIds: input.relatedEvidenceIds.length ? input.relatedEvidenceIds : undefined,
+  }
+}
+
+export function updateLogSource(existing: LogSource, input: NewLogSourceInput): LogSource {
+  return { ...existing, ...createLogSource(input), id: existing.id }
 }
 
 /** Fields collected from the add-query form (Query Workbook). */
@@ -485,6 +519,9 @@ export interface NewMitreInput {
   tactic: string
   confidence: Confidence
   rationale: string
+  nistCsf: NistCsfFunction | ''
+  cisControl: string
+  iso27001: string
   relatedFindingIds: string[]
   relatedEvidenceIds: string[]
 }
@@ -498,6 +535,9 @@ export function createMitreMapping(input: NewMitreInput): MitreMapping {
     techniqueName: input.techniqueName.trim(),
     rationale: input.rationale.trim(),
     confidence: input.confidence,
+    nistCsf: input.nistCsf || undefined,
+    cisControl: input.cisControl.trim() || undefined,
+    iso27001: input.iso27001.trim() || undefined,
     relatedFindingIds: input.relatedFindingIds.length ? input.relatedFindingIds : undefined,
     relatedEvidenceIds: input.relatedEvidenceIds.length ? input.relatedEvidenceIds : undefined,
   }

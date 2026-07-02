@@ -1,4 +1,4 @@
-import type { QueryEntry, SocCase } from '../types'
+import type { LogSource, NistCsfFunction, QueryEntry, SocCase } from '../types'
 
 /**
  * Synthetic demo cases used to exercise the data model and (for now) preview the
@@ -1712,9 +1712,107 @@ const demoQueriesByCase: Record<string, QueryEntry[]> = {
   ],
 }
 
+/** Log/data source coverage per case (synthetic, educational). */
+const demoLogSourcesByCase: Record<string, LogSource[]> = {
+  'case-ps-outlook': [
+    {
+      id: 'c1-ls-edr',
+      name: 'DeviceProcessEvents (Microsoft Defender for Endpoint)',
+      category: 'endpoint',
+      proves: 'Process parent/child chains, command lines, and file executions on the host.',
+      limitations:
+        'Only covers onboarded endpoints; encoded command lines still need decoding; no email-body content.',
+      exampleFields: 'InitiatingProcessFileName, FileName, ProcessCommandLine, SHA256',
+      relatedEvidenceIds: ['c1-ev-proctree'],
+    },
+    {
+      id: 'c1-ls-email',
+      name: 'Email gateway logs',
+      category: 'email_gateway',
+      proves: 'Inbound message metadata: sender, subject, attachment names, and delivery verdict.',
+      limitations: 'Attachment content may not be retained; does not show what the user did after delivery.',
+      relatedEvidenceIds: ['c1-ev-email'],
+    },
+    {
+      id: 'c1-ls-egress',
+      name: 'Firewall / proxy egress logs',
+      category: 'proxy_dns',
+      proves: 'Outbound connections toward the suspected command-and-control destination.',
+      limitations: 'Encrypted traffic hides payloads; NAT can obscure the true source host.',
+      relatedEvidenceIds: ['c1-ev-netconn'],
+    },
+  ],
+  'case-impossible-travel': [
+    {
+      id: 'c2-ls-signin',
+      name: 'Entra ID sign-in logs',
+      category: 'identity',
+      proves:
+        'Interactive/non-interactive sign-ins, result codes, IP/location, and MFA / Conditional Access outcomes.',
+      limitations:
+        'Geo-IP is approximate; VPN egress IPs can look foreign; legacy authentication may bypass some controls.',
+      exampleFields: 'UserPrincipalName, IPAddress, ResultType, MfaDetail, ConditionalAccessStatus',
+      relatedEvidenceIds: ['c2-ev-signin1', 'c2-ev-signin2', 'c2-ev-mfa'],
+    },
+    {
+      id: 'c2-ls-audit',
+      name: 'Entra ID audit logs',
+      category: 'cloud_audit',
+      proves: 'Account changes, MFA registration, and risky-sign-in remediation actions.',
+      limitations: 'Shows identity-plane events only, not the content of a session.',
+    },
+  ],
+  'case-cloud-exfil-sharing': [
+    {
+      id: 'c5-ls-audit',
+      name: 'Cloud audit logs (storage / sharing)',
+      category: 'cloud_audit',
+      proves: 'External sharing events, link creation, and access to storage resources.',
+      limitations: 'May not capture downloads by anonymous-link recipients; retention varies by plan.',
+      relatedEvidenceIds: ['c5-ev-share', 'c5-ev-downloads'],
+    },
+    {
+      id: 'c5-ls-dlp',
+      name: 'Cloud DLP alerts',
+      category: 'cloud_audit',
+      proves: 'Policy matches on sensitive data leaving via sharing.',
+      limitations: 'False positives on internal-looking but non-sensitive files; depends on classification coverage.',
+      relatedEvidenceIds: ['c5-ev-alert'],
+    },
+  ],
+}
+
+/** Plain-language business/stakeholder summaries per case (synthetic). */
+const demoBusinessSummaryByCase: Record<string, string> = {
+  'case-ps-outlook':
+    "A user's email interaction appears to have triggered suspicious script execution on their workstation. This is consistent with phishing-based initial access and was contained; it should be reviewed before closure to confirm no data was taken.",
+  'case-impossible-travel':
+    'An account showed several failed logins followed by a success from an unusual location. This may indicate password guessing, but common benign causes (VPN, travel, a saved password retrying) must be ruled out. MFA held, so immediate risk is limited pending review.',
+  'case-cloud-exfil-sharing':
+    'An internal-looking cloud storage location was shared in a way that could be reached from outside the organization. The exposure was limited and the share was disabled; business impact depends on the sensitivity of the files and should be confirmed with the data owner.',
+}
+
+/** Additional framework tags (NIST CSF / CIS / ISO 27001) per MITRE mapping id. */
+const demoFrameworkByMapping: Record<string, { nistCsf?: NistCsfFunction; cisControl?: string; iso27001?: string }> = {
+  'c1-mt-1': { nistCsf: 'detect', cisControl: 'Email and Web Browser Protections', iso27001: 'logging and monitoring' },
+  'c1-mt-2': { nistCsf: 'detect', cisControl: 'Malware Defenses', iso27001: 'access control' },
+  'c2-mt-1': { nistCsf: 'protect', cisControl: 'Account Management', iso27001: 'access control' },
+  'c3-mt-1': { nistCsf: 'respond', cisControl: 'Malware Defenses', iso27001: 'incident management' },
+  'c5-mt-1': { nistCsf: 'protect', cisControl: 'Data Protection', iso27001: 'access control' },
+}
+
 /** The synthetic demo cases shipped with the app (also the sample case library). */
-export const demoCases: SocCase[] = demoCasesBase.map((socCase) =>
-  demoQueriesByCase[socCase.id]
-    ? { ...socCase, queries: demoQueriesByCase[socCase.id] }
-    : socCase,
-)
+export const demoCases: SocCase[] = demoCasesBase.map((socCase) => {
+  const mitreMappings = socCase.mitreMappings.map((mapping) =>
+    demoFrameworkByMapping[mapping.id] ? { ...mapping, ...demoFrameworkByMapping[mapping.id] } : mapping,
+  )
+  return {
+    ...socCase,
+    mitreMappings,
+    ...(demoQueriesByCase[socCase.id] ? { queries: demoQueriesByCase[socCase.id] } : {}),
+    ...(demoLogSourcesByCase[socCase.id] ? { logSources: demoLogSourcesByCase[socCase.id] } : {}),
+    ...(demoBusinessSummaryByCase[socCase.id]
+      ? { businessSummary: demoBusinessSummaryByCase[socCase.id] }
+      : {}),
+  }
+})

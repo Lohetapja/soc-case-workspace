@@ -46,6 +46,15 @@ describe('searchCases', () => {
     expect(byLanguage.some((r) => r.type === 'query')).toBe(true)
   })
 
+  it('finds log sources and framework labels', () => {
+    const withLogSource = demoCases.find((c) => (c.logSources ?? []).length > 0)
+    expect(withLogSource).toBeTruthy()
+    const bySource = searchCases(demoCases, 'sign-in logs')
+    expect(bySource.some((r) => r.type === 'logsource')).toBe(true)
+    const byFramework = searchCases(demoCases, 'Account Management')
+    expect(byFramework.some((r) => r.type === 'mitre')).toBe(true)
+  })
+
   it('returns no results for text that does not exist', () => {
     const results = searchCases(demoCases, 'zzzznotpresentquery')
     expect(results).toEqual([])

@@ -413,6 +413,35 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
         : undefined,
   })
 
+  // Business summary + log sources — portfolio-readiness nudges only. Kept as
+  // 'pass' so they never inflate the warning/missing counts or the coach.
+  add({
+    id: 'business-summary',
+    group: 'context',
+    status: 'pass',
+    title: socCase.businessSummary?.trim()
+      ? 'A business / stakeholder summary is recorded'
+      : 'No business / stakeholder summary yet (recommended)',
+    guidance: socCase.businessSummary?.trim()
+      ? 'The case translates technical findings into plain language for non-technical stakeholders.'
+      : 'Recommended for portfolio readiness: add a plain-language summary a non-technical stakeholder could understand.',
+  })
+
+  const logSources = socCase.logSources ?? []
+  add({
+    id: 'log-sources',
+    group: 'evidence',
+    status: 'pass',
+    title:
+      logSources.length > 0
+        ? `${logSources.length} log ${logSources.length === 1 ? 'source' : 'sources'} documented`
+        : 'No log sources listed yet (recommended)',
+    guidance:
+      logSources.length > 0
+        ? 'The case records where evidence came from and each source’s limitations.'
+        : 'Recommended: list the log/data sources behind this case (endpoint, identity, firewall, proxy/DNS…) and what each can or cannot prove.',
+  })
+
   // Query Workbook — light, non-blocking guidance only. Cases without queries are
   // NOT flagged as a problem (kept as an optional 'pass'); queries that exist
   // should still carry an interpretation and false-positive notes.

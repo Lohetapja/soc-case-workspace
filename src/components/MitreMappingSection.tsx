@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { EvidenceItem, Finding, MitreMapping } from '../types'
 import type { NewMitreInput } from '../data/casesStore'
-import { confidenceLabels } from '../data/labels'
+import { confidenceLabels, nistCsfLabels } from '../data/labels'
 import { AddMitreMappingForm } from './AddMitreMappingForm'
 import { CopyButton } from './CopyButton'
 import { GuidedTip } from './GuidedTip'
@@ -115,6 +115,9 @@ export function MitreMappingSection({
                       tactic: mapping.tactic,
                       confidence: mapping.confidence,
                       rationale: mapping.rationale,
+                      nistCsf: mapping.nistCsf ?? '',
+                      cisControl: mapping.cisControl ?? '',
+                      iso27001: mapping.iso27001 ?? '',
                       relatedFindingIds: mapping.relatedFindingIds ?? [],
                       relatedEvidenceIds: mapping.relatedEvidenceIds ?? [],
                     }}
@@ -124,6 +127,14 @@ export function MitreMappingSection({
                 ) : (
                   <>
                     {mapping.rationale && <p className="detail-text"><strong>Rationale:</strong> {mapping.rationale}</p>}
+                    {(mapping.nistCsf || mapping.cisControl || mapping.iso27001) && (
+                      <p className="detail-item__meta">
+                        Framework:
+                        {mapping.nistCsf ? ` NIST CSF: ${nistCsfLabels[mapping.nistCsf]}` : ''}
+                        {mapping.cisControl ? ` · CIS: ${mapping.cisControl}` : ''}
+                        {mapping.iso27001 ? ` · ISO 27001: ${mapping.iso27001}` : ''}
+                      </p>
+                    )}
                     {supportingFindings.length > 0 && <p className="detail-item__meta">Findings: {supportingFindings.join(', ')}</p>}
                     {supportingEvidence.length > 0 && <p className="detail-item__meta">Evidence: {supportingEvidence.join(', ')}</p>}
                   </>

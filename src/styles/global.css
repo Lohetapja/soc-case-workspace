@@ -2966,3 +2966,24 @@ body {
   overflow-wrap: normal;
 }
 
+/* ---- Framework mapping fieldset + business summary ---- */
+.form__framework {
+  margin: 0;
+  padding: 10px 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.form__framework legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.detail-business-summary {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+

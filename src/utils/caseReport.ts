@@ -8,6 +8,8 @@ import {
   findingStatusLabels,
   labDisclosureStateLabels,
   labWriteupStatusLabels,
+  logSourceCategoryLabels,
+  nistCsfLabels,
   priorityLabels,
   queryLanguageLabels,
   queryStatusLabels,
@@ -43,9 +45,11 @@ export function buildCaseReport(socCase: SocCase): string {
   const sections: Array<string | null> = [
     `# SOC Investigation Report: ${socCase.title}`,
     `## Executive summary\n\n${socCase.summary || '_No executive summary has been recorded for this case._'}`,
+    businessSummary(socCase),
     caseMetadata(socCase),
     statusAndClassification(socCase),
     affectedEntities(socCase),
+    logSources(socCase),
     evidenceSummary(socCase),
     timeline(socCase, evidenceTitle),
     findings(socCase, evidenceTitle, timelineTitle),
@@ -119,6 +123,24 @@ function labTrainingContext(socCase: SocCase): string | null {
     '- **Lab disclaimer:** Use this section for sanctioned training only. Do not publish restricted answers, copyrighted lab material, or spoiler-sensitive content without permission.',
   )
   return `${head}\n\n${lines.join('\n')}`
+}
+
+function businessSummary(socCase: SocCase): string | null {
+  if (!socCase.businessSummary?.trim()) return null
+  return `## Business / stakeholder summary\n\n${socCase.businessSummary.trim()}`
+}
+
+function logSources(socCase: SocCase): string | null {
+  const sources = socCase.logSources ?? []
+  if (sources.length === 0) return null
+  const rows = sources.map((entry) => {
+    const lines = [`- **${entry.name}** (${logSourceCategoryLabels[entry.category]})`]
+    if (entry.proves) lines.push(`  - Proves: ${entry.proves}`)
+    if (entry.limitations) lines.push(`  - Limitations: ${entry.limitations}`)
+    if (entry.exampleFields) lines.push(`  - Example fields: ${entry.exampleFields}`)
+    return lines.join('\n')
+  })
+  return `## Log source coverage\n\n${rows.join('\n')}`
 }
 
 function affectedEntities(socCase: SocCase): string {
@@ -212,6 +234,12 @@ function mitreMapping(socCase: SocCase, findingTitle: TitleMap, evidenceTitle: T
     const lines = [`### ${mapping.techniqueId} — ${mapping.techniqueName}`, `_${meta}_`]
     if (mapping.rationale) lines.push('', `**Rationale:** ${mapping.rationale}`)
     else lines.push('', '**Rationale:** _No analyst rationale recorded._')
+    const frameworks = [
+      mapping.nistCsf && `NIST CSF: ${nistCsfLabels[mapping.nistCsf]}`,
+      mapping.cisControl && `CIS: ${mapping.cisControl}`,
+      mapping.iso27001 && `ISO 27001: ${mapping.iso27001}`,
+    ].filter(Boolean)
+    if (frameworks.length) lines.push(`**Framework mapping:** ${frameworks.join(' · ')}`)
     const supportingFindings = titlesFor(mapping.relatedFindingIds, findingTitle)
     if (supportingFindings.length) lines.push(`**Supporting findings:** ${supportingFindings.join(', ')}`)
     const evidence = titlesFor(mapping.relatedEvidenceIds, evidenceTitle)

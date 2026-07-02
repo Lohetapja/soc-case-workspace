@@ -11,10 +11,12 @@ import {
   createEntity,
   createEvidenceItem,
   createFinding,
+  createLogSource,
   createMitreMapping,
   createQueryEntry,
   createRecommendation,
   createTimelineEvent,
+  updateLogSource,
   updateAnalystQuestion,
   updateEvidenceItem,
   updateFinding,
@@ -75,6 +77,7 @@ export function CasesPage({
             severity: input.severity,
             status: input.status,
             owner: input.owner.trim() || 'unassigned',
+            businessSummary: input.businessSummary.trim() || undefined,
           }))
         }
         onAddEntity={(input) =>
@@ -220,6 +223,26 @@ export function CasesPage({
           updateCase(caseId, (socCase) => ({
             ...socCase,
             mitreMappings: socCase.mitreMappings.filter((mapping) => mapping.id !== mappingId),
+          }))
+        }
+        onAddLogSource={(input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            logSources: [...(socCase.logSources ?? []), createLogSource(input)],
+          }))
+        }
+        onUpdateLogSource={(logSourceId, input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            logSources: (socCase.logSources ?? []).map((entry) =>
+              entry.id === logSourceId ? updateLogSource(entry, input) : entry,
+            ),
+          }))
+        }
+        onRemoveLogSource={(logSourceId) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            logSources: (socCase.logSources ?? []).filter((entry) => entry.id !== logSourceId),
           }))
         }
         onAddQuery={(input) =>
