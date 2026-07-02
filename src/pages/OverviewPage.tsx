@@ -24,22 +24,24 @@ export function OverviewPage({ onNavigate }: OverviewPageProps) {
       <AboutPanel />
 
       <section className="card demo-walkthrough">
-        <h2 className="demo-walkthrough__title">Start here: follow one alert to a report</h2>
+        <h2 className="demo-walkthrough__title">Recommended reviewer path (~60 seconds)</h2>
         <p className="detail-text">
-          Best first click: open a populated synthetic sample and follow the analyst workflow in
-          about 60 seconds. No setup, account, backend, or case creation required.
+          For recruiters and security reviewers: no setup, account, backend, or case creation
+          required — the sample cases are already loaded.
         </p>
         <ol className="demo-walkthrough__steps">
-          <li>Open Sample Cases and load a populated investigation.</li>
-          <li>Open the case and review its alert context and affected entities.</li>
-          <li>Inspect the evidence collected by the analyst.</li>
-          <li>Reconstruct what happened from the chronological timeline.</li>
-          <li>Review the Decision Journal and unresolved questions.</li>
-          <li>Connect findings to evidence and analyst-authored ATT&amp;CK mappings.</li>
-          <li>Use Case Quality Review to identify gaps before closure.</li>
-          <li>Explore relationships in the Artifact Map and Case Graph.</li>
-          <li>Export the investigation as a clean Markdown report.</li>
+          <li>Open Sample Cases and open “Phishing to PowerShell Execution”.</li>
+          <li>Review the Evidence and Log Source Coverage.</li>
+          <li>Open the Query Workbook (KQL / SPL / Elastic examples with false positives).</li>
+          <li>Review the Timeline and Findings.</li>
+          <li>Check the MITRE / NIST / CIS / ISO framework mapping.</li>
+          <li>Read the Business Summary and Remediation with verification.</li>
+          <li>Open the read-only viewer for the clean review format.</li>
+          <li>Export the Markdown or HTML report.</li>
         </ol>
+        <p className="overview-hint">
+          For vulnerability management, open “Internet-Facing Critical Vulnerability”.
+        </p>
         <div className="form__actions">
           <button type="button" className="btn" onClick={() => onNavigate('samples')}>
             Open Sample Cases
@@ -51,6 +53,20 @@ export function OverviewPage({ onNavigate }: OverviewPageProps) {
             Open Reports
           </button>
         </div>
+      </section>
+
+      <section className="card">
+        <h2 className="about__title">What this project demonstrates</h2>
+        <ul>
+          <li>Investigation structure — alert intake through defensible report</li>
+          <li>Evidence handling and log-source awareness (what each source can prove)</li>
+          <li>KQL / Splunk SPL / Elastic query documentation with false positives</li>
+          <li>Timeline building and analyst decision journaling</li>
+          <li>MITRE ATT&amp;CK plus NIST CSF / CIS / ISO 27001 mapping with rationale</li>
+          <li>Vulnerability tracking and remediation verification</li>
+          <li>Business / stakeholder summaries and report writing</li>
+          <li>Local-first safety boundaries — no backend, no live integrations, synthetic data only</li>
+        </ul>
       </section>
 
       <section className="card">

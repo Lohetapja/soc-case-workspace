@@ -120,22 +120,23 @@ not replace real SOC tooling, and makes no live connections.
   detonation, AI triage, or automatic ATT&CK generation. The analytical reasoning
   remains human-authored.
 
-## Suggested demo walkthrough
+## Recommended reviewer path (~60 seconds)
 
 A focused walkthrough for a recruiter, hiring manager, or security reviewer:
 
-1. Open **Sample Cases**.
-2. Load or open a populated synthetic sample case.
-3. Review **Evidence** to see the factual artifacts collected for the case.
-4. Review **Timeline** to follow the reconstructed event sequence.
-5. Review **Decision Journal** to see analyst questions, answers, and rationale.
-6. Review **Findings** and **MITRE Mapping** to see evidence-backed conclusions
-   and analyst-authored technique mapping.
-7. Open **Investigation Visuals** and start with **Artifact Map** for the structured
-   investigation-flow view.
-8. Switch to **Case Graph** to inspect the relationship graph for the same case.
-9. Open the **read-only viewer** for a clean case review format.
-10. Open **Reports** and export the Markdown investigation report.
+1. Open **Sample Cases** and open **“Phishing to PowerShell Execution”**.
+2. Review the **Evidence** and **Log Source Coverage** (what each source proves).
+3. Open the **Query Workbook** — KQL / Splunk SPL / Elastic examples with
+   expected true positives and false positives.
+4. Review the **Timeline** and **Findings**.
+5. Check the **MITRE / NIST / CIS / ISO framework mapping** with rationale.
+6. Read the **Business Summary** and **Remediation** with verification steps.
+7. Open the **read-only viewer** for a clean case review format.
+8. Export the **Markdown or HTML report**.
+
+For vulnerability management, open **“Internet-Facing Critical Vulnerability”**.
+The **Skills Matrix** on the Sample Cases page shows how each skill maps to the
+app and to analyst roles.
 
 Tip: the app is local-first. You can freely edit a sample case and use
 **Settings → Reset demo data** to return to a clean synthetic workspace.
@@ -241,21 +242,43 @@ _Import/export and local data controls keep the workflow browser-first._
 - Responsive layout with a mobile navigation drawer.
 - Browser `localStorage` persistence with no accounts or server.
 
-## Sample cases
+## Sample case pack
 
-The bundled sample cases are fully synthetic and designed to teach different
-SOC / DFIR concepts:
+The bundled sample cases are fully synthetic and form an industry-aligned case
+pack — each targets a different analyst skill area:
 
-- **Phishing to PowerShell Execution** - email delivery, Office-spawned
-  PowerShell, payload uncertainty, containment.
-- **Impossible Travel / Suspicious Login** - identity triage, VPN false-positive
-  analysis, MFA and audit-log review.
-- **Malware / EDR Alert** - endpoint execution, persistence, beaconing, scoping,
-  and reimage decision.
-- **Suspicious Admin Activity** - privileged-account misuse, change approval,
-  mailbox discovery, and escalation.
-- **Data Exfiltration / Cloud Sharing** - cloud DLP, external sharing, uncertain
-  exfiltration, and limitation wording.
+- **Phishing to PowerShell Execution** — SOC triage, email-to-endpoint
+  investigation, KQL/SPL/Elastic examples, MITRE mapping, report writing.
+- **Impossible Travel / Suspicious Login** — identity security, Entra ID sign-in
+  analysis, MFA / Conditional Access thinking, false-positive analysis.
+- **Malware / EDR Alert** — endpoint investigation, process/file evidence, hash
+  scoping, containment and reimage decision-making.
+- **Suspicious Admin Activity** — privileged activity review, audit logs, change
+  approval, access control, risk explanation.
+- **Data Exfiltration / Cloud Sharing** — cloud security basics, cloud audit
+  logs, data exposure, business impact, remediation planning.
+- **Internet-Facing Critical Vulnerability** — vulnerability management,
+  exposure analysis, severity vs business risk, remediation tracking,
+  verification.
+
+Each sample case carries portfolio metadata (skills demonstrated, role
+alignment, frameworks covered), shown on the Sample Cases page and in exports.
+
+## How this maps to analyst roles
+
+- **SOC Analyst / Security Operations Analyst** — triage, log analysis,
+  evidence-backed findings, identity and cloud alert handling.
+- **Detection Analyst** — query reasoning (KQL/SPL/Elastic), false-positive
+  notes, MITRE mapping with rationale.
+- **Junior Incident Response / DFIR** — timelines, containment reasoning,
+  decision journaling, verification.
+- **Vulnerability Management Analyst** — severity/exposure rating, ownership,
+  remediation tracking, re-scan verification.
+- **Technical Security Analyst / Junior Consultant** — NIST CSF / CIS / ISO
+  context, business summaries, stakeholder-ready reports.
+
+An in-app **Skills Matrix** (Sample Cases page) maps each skill to where it is
+demonstrated and which case shows it.
 
 ## Core workflow
 

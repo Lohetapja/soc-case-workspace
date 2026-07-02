@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useCases } from '../hooks/useCases'
 import { demoCases } from '../data/demoCases'
 import { sampleLibrary } from '../data/sampleLibrary'
+import { skillsMatrix } from '../data/skillsMatrix'
 
 const WALKTHROUGH_STEPS = [
   'Open a sample case from the library below.',
@@ -82,6 +83,31 @@ export function SampleCasesPage({ onOpenCase }: SampleCasesPageProps) {
                     <span key={stat} className="chip">{stat}</span>
                   ))}
                 </div>
+                {sample.portfolio && (
+                  <div className="sample-card__portfolio">
+                    {sample.portfolio.portfolioValue && (
+                      <p className="sample-card__value">{sample.portfolio.portfolioValue}</p>
+                    )}
+                    <div className="sample-card__skills">
+                      {sample.portfolio.skillsDemonstrated.map((skill) => (
+                        <span key={skill} className="chip chip--skill">{skill}</span>
+                      ))}
+                    </div>
+                    <p className="sample-card__meta">
+                      Roles: {sample.portfolio.roleAlignment.join(', ')}
+                    </p>
+                    {sample.portfolio.frameworksCovered && (
+                      <p className="sample-card__meta">
+                        Frameworks: {sample.portfolio.frameworksCovered.join(', ')}
+                      </p>
+                    )}
+                    {(sample.logSources ?? []).length > 0 && (
+                      <p className="sample-card__meta">
+                        Log sources: {sample.logSources!.map((source) => source.name).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="sample-card__actions">
                 {inWorkspace ? (
@@ -105,6 +131,38 @@ export function SampleCasesPage({ onOpenCase }: SampleCasesPageProps) {
           )
         })}
       </div>
+
+      <section className="card skills-matrix" aria-labelledby="skills-matrix-title">
+        <h2 id="skills-matrix-title" className="demo-walkthrough__title">Skills Matrix</h2>
+        <p className="detail-text">
+          How this workbench maps to job-market analyst skills. Every skill is demonstrated with
+          synthetic data inside the case pack above.
+        </p>
+        <div className="skills-matrix__scroll">
+          <table className="skills-matrix__table">
+            <thead>
+              <tr>
+                <th>Skill</th>
+                <th>Why it matters</th>
+                <th>Where demonstrated</th>
+                <th>Example case</th>
+                <th>Role alignment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skillsMatrix.map((row) => (
+                <tr key={row.skill}>
+                  <td><strong>{row.skill}</strong></td>
+                  <td>{row.whyItMatters}</td>
+                  <td>{row.whereDemonstrated}</td>
+                  <td>{row.exampleCase}</td>
+                  <td>{row.roles}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   )
 }

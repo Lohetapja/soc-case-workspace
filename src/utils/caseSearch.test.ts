@@ -66,6 +66,13 @@ describe('searchCases', () => {
     expect(searchCases(demoCases, 'web-edge-01').some((r) => r.type === 'vulnerability')).toBe(true)
   })
 
+  it('finds portfolio skills and role alignment on sample cases', () => {
+    const bySkill = searchCases(demoCases, 'SOC triage')
+    expect(bySkill.some((r) => r.type === 'case' && r.section === 'Skills demonstrated')).toBe(true)
+    const byRole = searchCases(demoCases, 'Vulnerability Management Analyst')
+    expect(byRole.some((r) => r.type === 'case' && r.section === 'Role alignment')).toBe(true)
+  })
+
   it('returns no results for text that does not exist', () => {
     const results = searchCases(demoCases, 'zzzznotpresentquery')
     expect(results).toEqual([])

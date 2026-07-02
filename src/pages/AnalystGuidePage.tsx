@@ -60,6 +60,11 @@ const guideCards = [
       'A recommendation is not done until it is verified. For each action, note the owner, status, and how you would confirm it actually worked — that is what turns analysis into improvement.',
   },
   {
+    title: 'How to use this as a portfolio case',
+    body:
+      'Choose a case type, document synthetic evidence, explain the queries you would run (with false positives), map findings to MITRE and NIST/CIS/ISO, write a plain-language business summary, add remediation with verification, then export the Markdown or HTML report and screenshot the read-only view.',
+  },
+  {
     title: 'How vulnerability management works',
     body:
       'Track each vulnerability with an asset, severity, and exposure — internet-facing vs internal changes the real risk a lot, so severity and business risk are not the same thing. Explain the business impact, assign an owner, set a status, and record verification (a re-scan or test that confirms the fix). Use "Accepted risk" (a deliberate business decision) and "False positive" (not actually vulnerable) on purpose, each with a reason.',

@@ -571,6 +571,21 @@ export function ReadOnlyCasePage({
         </section>
       )}
 
+      {socCase.portfolio && socCase.portfolio.skillsDemonstrated.length > 0 && (
+        <section className="card viewer-section">
+          <h2 className="detail-section__title">Skills demonstrated (portfolio)</h2>
+          <div className="viewer-chips">
+            {socCase.portfolio.skillsDemonstrated.map((skill) => (
+              <span key={skill} className="chip">{skill}</span>
+            ))}
+          </div>
+          <p className="viewer-meta">Role alignment: {socCase.portfolio.roleAlignment.join(', ')}</p>
+          {socCase.portfolio.frameworksCovered && (
+            <p className="viewer-meta">Frameworks: {socCase.portfolio.frameworksCovered.join(', ')}</p>
+          )}
+        </section>
+      )}
+
       <section className="card viewer-section">
         <h2 className="detail-section__title">Synthetic / sanitized data disclaimer</h2>
         <p className="detail-text">

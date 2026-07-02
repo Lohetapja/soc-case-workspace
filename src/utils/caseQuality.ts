@@ -443,6 +443,24 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
         : 'Recommended: list the log/data sources behind this case (endpoint, identity, firewall, proxy/DNS…) and what each can or cannot prove.',
   })
 
+  // Portfolio metadata — only reviewed when a case declares it (bundled sample
+  // cases). Personal cases without portfolio metadata are never nagged.
+  if (socCase.portfolio) {
+    add({
+      id: 'portfolio-skills',
+      group: 'context',
+      status: socCase.portfolio.skillsDemonstrated.length > 0 ? 'pass' : 'warning',
+      title:
+        socCase.portfolio.skillsDemonstrated.length > 0
+          ? 'Portfolio case declares the skills it demonstrates'
+          : 'Portfolio metadata has no skills listed',
+      guidance:
+        socCase.portfolio.skillsDemonstrated.length > 0
+          ? 'A reviewer can see at a glance which analyst skills this case shows.'
+          : 'List at least one clear skill this case demonstrates so reviewers know why to open it.',
+    })
+  }
+
   // Query Workbook — light, non-blocking guidance only. Cases without queries are
   // NOT flagged as a problem (kept as an optional 'pass'); queries that exist
   // should still carry an interpretation and false-positive notes.

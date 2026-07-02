@@ -62,6 +62,13 @@ describe('buildCaseReport', () => {
     }
   })
 
+  it('includes a short skills-demonstrated section for portfolio cases', () => {
+    const withPortfolio = demoCases.find((c) => c.portfolio)!
+    const report = buildCaseReport(withPortfolio)
+    expect(report).toContain('## Skills demonstrated (portfolio)')
+    expect(report).toContain(withPortfolio.portfolio!.skillsDemonstrated[0])
+  })
+
   it('omits the query appendix when a case has no queries', () => {
     const noQuery = demoCases.find((c) => (c.queries ?? []).length === 0)
     if (noQuery) {

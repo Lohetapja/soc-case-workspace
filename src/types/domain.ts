@@ -417,6 +417,24 @@ export interface LabMetadata {
   spoilerSensitive?: LabDisclosureState
 }
 
+/**
+ * Optional portfolio metadata: which job-market skills a case demonstrates.
+ * Simple string arrays by design — not a taxonomy. Mostly used by the bundled
+ * sample case pack; personal cases can omit it entirely.
+ */
+export interface PortfolioMeta {
+  /** e.g. "SOC triage", "KQL reasoning", "vulnerability management". */
+  skillsDemonstrated: string[]
+  /** e.g. "SOC Analyst", "Detection Analyst". */
+  roleAlignment: string[]
+  /** e.g. "Entra ID sign-in logs", "EDR telemetry". */
+  toolsAndConcepts?: string[]
+  /** e.g. "MITRE ATT&CK", "NIST CSF", "CIS Controls", "ISO 27001". */
+  frameworksCovered?: string[]
+  /** One reviewer-facing sentence on why the case is worth opening. */
+  portfolioValue?: string
+}
+
 /** Metadata attached to an exported report (used by the report export feature). */
 export interface ReportMetadata {
   /** Who prepared the report. */
@@ -467,6 +485,8 @@ export interface SocCase {
   logSources?: LogSource[]
   /** Optional plain-language summary for non-technical stakeholders. */
   businessSummary?: string
+  /** Optional portfolio metadata (skills the case demonstrates). */
+  portfolio?: PortfolioMeta
   /** Optional documented, educational investigation queries (never executed). */
   queries?: QueryEntry[]
   /** Optional, human-reviewed external analysis. Not evidence. */

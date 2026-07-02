@@ -1,4 +1,4 @@
-import type { LogSource, NistCsfFunction, QueryEntry, SocCase } from '../types'
+import type { LogSource, NistCsfFunction, PortfolioMeta, QueryEntry, SocCase } from '../types'
 
 /**
  * Synthetic demo cases used to exercise the data model and (for now) preview the
@@ -1890,6 +1890,51 @@ const demoLogSourcesByCase: Record<string, LogSource[]> = {
       limitations: 'Shows identity-plane events only, not the content of a session.',
     },
   ],
+  'case-malware-edr': [
+    {
+      id: 'c3-ls-edr',
+      name: 'EDR telemetry (process / file / persistence events)',
+      category: 'endpoint',
+      proves: 'Process executions, file writes, persistence mechanisms, and the detection verdict on the affected workstation.',
+      limitations: 'Covers onboarded endpoints only; a tampered or offline sensor leaves gaps; hash reputation still needs separate validation.',
+      exampleFields: 'FileName, FolderPath, SHA256, ProcessCommandLine',
+      relatedEvidenceIds: ['c3-ev-detection', 'c3-ev-proctree', 'c3-ev-persistence'],
+    },
+    {
+      id: 'c3-ls-dns',
+      name: 'DNS / proxy logs',
+      category: 'proxy_dns',
+      proves: 'Outbound resolution and beaconing attempts from the affected host.',
+      limitations: 'Encrypted DNS or direct-to-IP traffic can bypass it; NAT can blur the source host.',
+      relatedEvidenceIds: ['c3-ev-network'],
+    },
+  ],
+  'case-suspicious-admin': [
+    {
+      id: 'c4-ls-audit',
+      name: 'Cloud audit logs (admin actions)',
+      category: 'cloud_audit',
+      proves: 'Role changes, mailbox search activity, and which admin account performed each action.',
+      limitations: 'Shows what happened, not intent — authorization still needs change-ticket correlation.',
+      relatedEvidenceIds: ['c4-ev-role', 'c4-ev-search'],
+    },
+    {
+      id: 'c4-ls-signin',
+      name: 'Entra ID sign-in logs',
+      category: 'identity',
+      proves: 'When and from where the admin account signed in, and the MFA outcome.',
+      limitations: 'Geo-IP is approximate; shared admin workstations can obscure the actual operator.',
+      relatedEvidenceIds: ['c4-ev-signin'],
+    },
+    {
+      id: 'c4-ls-tickets',
+      name: 'Change management tickets',
+      category: 'other',
+      proves: 'Whether the privileged activity was requested and approved.',
+      limitations: 'Emergency changes may be documented late or not at all.',
+      relatedEvidenceIds: ['c4-ev-ticket'],
+    },
+  ],
   'case-cloud-exfil-sharing': [
     {
       id: 'c5-ls-audit',
@@ -1916,6 +1961,10 @@ const demoBusinessSummaryByCase: Record<string, string> = {
     "A user's email interaction appears to have triggered suspicious script execution on their workstation. This is consistent with phishing-based initial access and was contained; it should be reviewed before closure to confirm no data was taken.",
   'case-impossible-travel':
     'An account showed several failed logins followed by a success from an unusual location. This may indicate password guessing, but common benign causes (VPN, travel, a saved password retrying) must be ruled out. MFA held, so immediate risk is limited pending review.',
+  'case-malware-edr':
+    'Security tooling stopped a suspicious program on a developer workstation before confirmed damage. The machine was isolated and is being rebuilt as a precaution; checks on other machines found no spread. Some follow-up work remains to confirm nothing was taken.',
+  'case-suspicious-admin':
+    'An administrator account made privileged changes outside the normal change process. The activity was reviewed against tickets and sign-in records to determine whether it was authorized work or account misuse before deciding on escalation.',
   'case-cloud-exfil-sharing':
     'An internal-looking cloud storage location was shared in a way that could be reached from outside the organization. The exposure was limited and the share was disabled; business impact depends on the sensitivity of the files and should be confirmed with the data owner.',
 }
@@ -1926,7 +1975,57 @@ const demoFrameworkByMapping: Record<string, { nistCsf?: NistCsfFunction; cisCon
   'c1-mt-2': { nistCsf: 'detect', cisControl: 'Malware Defenses', iso27001: 'access control' },
   'c2-mt-1': { nistCsf: 'protect', cisControl: 'Account Management', iso27001: 'access control' },
   'c3-mt-1': { nistCsf: 'respond', cisControl: 'Malware Defenses', iso27001: 'incident management' },
+  'c4-mt-1': { nistCsf: 'detect', cisControl: 'Audit Log Management', iso27001: 'logging and monitoring' },
   'c5-mt-1': { nistCsf: 'protect', cisControl: 'Data Protection', iso27001: 'access control' },
+}
+
+/**
+ * Portfolio metadata per sample case: the job-market skills each case
+ * demonstrates. Kept as short arrays + one reviewer-facing sentence.
+ */
+const demoPortfolioByCase: Record<string, PortfolioMeta> = {
+  'case-ps-outlook': {
+    skillsDemonstrated: ['SOC triage', 'email-to-endpoint investigation', 'KQL / SPL / Elastic reasoning', 'evidence handling', 'MITRE mapping', 'report writing'],
+    roleAlignment: ['SOC Analyst', 'Detection Analyst', 'Junior Incident Response'],
+    toolsAndConcepts: ['Defender process events', 'email gateway logs', 'Sysmon via Splunk', 'Elastic ES|QL'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls', 'ISO 27001'],
+    portfolioValue: 'Shows SOC triage, query-backed endpoint investigation, evidence linking, MITRE/NIST/CIS mapping, and report-ready remediation.',
+  },
+  'case-impossible-travel': {
+    skillsDemonstrated: ['identity security', 'sign-in log analysis', 'false-positive analysis', 'MFA / Conditional Access thinking', 'incident triage'],
+    roleAlignment: ['SOC Analyst', 'Security Operations Analyst', 'Junior Incident Response'],
+    toolsAndConcepts: ['Entra ID sign-in logs', 'Entra ID audit logs', 'KQL'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls', 'ISO 27001'],
+    portfolioValue: 'Shows Entra ID sign-in analysis with benign-explanation testing (VPN, travel, stale credentials) and a defensible closure.',
+  },
+  'case-malware-edr': {
+    skillsDemonstrated: ['endpoint investigation', 'process / file evidence', 'scoping with hash pivots', 'containment planning', 'false-positive thinking'],
+    roleAlignment: ['SOC Analyst', 'Detection Analyst', 'Junior Incident Response'],
+    toolsAndConcepts: ['EDR telemetry', 'file hash scoping', 'Splunk SPL', 'DNS / proxy logs'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls'],
+    portfolioValue: 'Shows EDR alert triage, cross-host hash scoping, persistence review, and a containment / reimage decision.',
+  },
+  'case-suspicious-admin': {
+    skillsDemonstrated: ['privileged activity review', 'audit log analysis', 'access control review', 'risk explanation'],
+    roleAlignment: ['SOC Analyst', 'Technical Security Analyst', 'Junior Security Consultant'],
+    toolsAndConcepts: ['cloud audit logs', 'Entra ID sign-in logs', 'change-ticket correlation'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls', 'ISO 27001'],
+    portfolioValue: 'Shows separating authorized administration from account misuse using audit logs, change approvals, and escalation reasoning.',
+  },
+  'case-cloud-exfil-sharing': {
+    skillsDemonstrated: ['cloud security basics', 'data exposure assessment', 'cloud audit log analysis', 'business impact writing', 'remediation planning'],
+    roleAlignment: ['SOC Analyst', 'Security Operations Analyst', 'Junior Security Consultant'],
+    toolsAndConcepts: ['cloud audit logs', 'cloud DLP alerts', 'sharing / access control review'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls', 'ISO 27001'],
+    portfolioValue: 'Shows cloud sharing-exposure triage, DLP alert handling, honest uncertainty wording, and business-impact-driven remediation.',
+  },
+  'case-internet-vuln': {
+    skillsDemonstrated: ['vulnerability management', 'exposure analysis', 'severity vs business risk', 'remediation tracking', 'verification'],
+    roleAlignment: ['Vulnerability Management Analyst', 'Technical Security Analyst', 'SOC Analyst'],
+    toolsAndConcepts: ['vulnerability scanner results', 'asset inventory / CMDB', 'firewall exposure review'],
+    frameworksCovered: ['MITRE ATT&CK', 'NIST CSF', 'CIS Controls', 'ISO 27001'],
+    portfolioValue: 'Shows the scanner-to-remediation workflow: exposure confirmation, risk rating, ownership, verification, and closure.',
+  },
 }
 
 /** The synthetic demo cases shipped with the app (also the sample case library). */
@@ -1942,5 +2041,6 @@ export const demoCases: SocCase[] = demoCasesBase.map((socCase) => {
     ...(demoBusinessSummaryByCase[socCase.id]
       ? { businessSummary: demoBusinessSummaryByCase[socCase.id] }
       : {}),
+    ...(demoPortfolioByCase[socCase.id] ? { portfolio: demoPortfolioByCase[socCase.id] } : {}),
   }
 })

@@ -2987,3 +2987,70 @@ body {
   border-top: 1px dashed var(--border);
 }
 
+/* ---- Portfolio metadata on sample cards + Skills Matrix ---- */
+.sample-card__portfolio {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.sample-card__value {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.sample-card__skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.chip--skill {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sample-card__meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.skills-matrix {
+  margin-top: 16px;
+}
+
+.skills-matrix__scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.skills-matrix__table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.skills-matrix__table th,
+.skills-matrix__table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.skills-matrix__table th {
+  background: var(--bg-main);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
