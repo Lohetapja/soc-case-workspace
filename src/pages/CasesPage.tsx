@@ -16,7 +16,9 @@ import {
   createQueryEntry,
   createRecommendation,
   createTimelineEvent,
+  createVulnerability,
   updateLogSource,
+  updateVulnerability,
   updateAnalystQuestion,
   updateEvidenceItem,
   updateFinding,
@@ -276,6 +278,28 @@ export function CasesPage({
             ...socCase,
             recommendations: socCase.recommendations.filter(
               (recommendation) => recommendation.id !== recommendationId,
+            ),
+          }))
+        }
+        onAddVulnerability={(input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            vulnerabilities: [...(socCase.vulnerabilities ?? []), createVulnerability(input)],
+          }))
+        }
+        onUpdateVulnerability={(vulnerabilityId, input) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            vulnerabilities: (socCase.vulnerabilities ?? []).map((entry) =>
+              entry.id === vulnerabilityId ? updateVulnerability(entry, input) : entry,
+            ),
+          }))
+        }
+        onRemoveVulnerability={(vulnerabilityId) =>
+          updateCase(caseId, (socCase) => ({
+            ...socCase,
+            vulnerabilities: (socCase.vulnerabilities ?? []).filter(
+              (entry) => entry.id !== vulnerabilityId,
             ),
           }))
         }

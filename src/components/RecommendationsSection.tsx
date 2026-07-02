@@ -40,6 +40,10 @@ export function RecommendationsSection({ recommendations, onAdd, onRemove }: Rec
                 <button type="button" className="btn-link-danger detail-item__remove" onClick={() => handleRemove(recommendation)}>Remove</button>
               </div>
               {recommendation.description && <p className="detail-text">{recommendation.description}</p>}
+              {recommendation.owner && <p className="detail-item__meta">Owner: {recommendation.owner}</p>}
+              {recommendation.risk && <p className="detail-item__meta">Risk if not done: {recommendation.risk}</p>}
+              {recommendation.verificationStep && <p className="detail-item__meta">Verification: {recommendation.verificationStep}</p>}
+              {recommendation.verificationNotes && <p className="detail-item__meta">Verification notes: {recommendation.verificationNotes}</p>}
             </li>
           ))}
         </ul>

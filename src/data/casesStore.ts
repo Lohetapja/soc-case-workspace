@@ -37,6 +37,10 @@ import type {
   SocCase,
   TimelineEvent,
   TimelinePhase,
+  Vulnerability,
+  VulnerabilityExposure,
+  VulnerabilitySeverity,
+  VulnerabilityStatus,
 } from '../types'
 import { readJSON, removeKey, writeJSON } from '../utils/storage'
 import { demoCases } from './demoCases'
@@ -334,6 +338,10 @@ export interface NewRecommendationInput {
   priority: RecommendationPriority
   status: RecommendationStatus
   description: string
+  owner: string
+  risk: string
+  verificationStep: string
+  verificationNotes: string
 }
 
 export function createRecommendation(input: NewRecommendationInput): Recommendation {
@@ -344,7 +352,51 @@ export function createRecommendation(input: NewRecommendationInput): Recommendat
     priority: input.priority,
     status: input.status,
     description: input.description.trim(),
+    owner: input.owner.trim() || undefined,
+    risk: input.risk.trim() || undefined,
+    verificationStep: input.verificationStep.trim() || undefined,
+    verificationNotes: input.verificationNotes.trim() || undefined,
   }
+}
+
+/** Fields collected from the add-vulnerability form. */
+export interface NewVulnerabilityInput {
+  asset: string
+  name: string
+  cve: string
+  severity: VulnerabilitySeverity
+  exposure: VulnerabilityExposure
+  businessImpact: string
+  remediation: string
+  owner: string
+  status: VulnerabilityStatus
+  dueDate: string
+  verificationNotes: string
+  relatedEvidenceIds: string[]
+  relatedFindingIds: string[]
+}
+
+export function createVulnerability(input: NewVulnerabilityInput): Vulnerability {
+  return {
+    id: generateId('vuln'),
+    asset: input.asset.trim(),
+    name: input.name.trim(),
+    cve: input.cve.trim() || undefined,
+    severity: input.severity,
+    exposure: input.exposure,
+    businessImpact: input.businessImpact.trim(),
+    remediation: input.remediation.trim(),
+    owner: input.owner.trim(),
+    status: input.status,
+    dueDate: input.dueDate.trim() || undefined,
+    verificationNotes: input.verificationNotes.trim(),
+    relatedEvidenceIds: input.relatedEvidenceIds.length ? input.relatedEvidenceIds : undefined,
+    relatedFindingIds: input.relatedFindingIds.length ? input.relatedFindingIds : undefined,
+  }
+}
+
+export function updateVulnerability(existing: Vulnerability, input: NewVulnerabilityInput): Vulnerability {
+  return { ...existing, ...createVulnerability(input), id: existing.id }
 }
 
 /** Fields collected from the add-log-source form. */

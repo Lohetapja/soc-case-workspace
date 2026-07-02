@@ -253,6 +253,59 @@ export interface Recommendation {
   priority: RecommendationPriority
   category?: RecommendationCategory
   status?: RecommendationStatus
+  /** Who owns the action. */
+  owner?: string
+  /** Risk / impact if the action is not taken. */
+  risk?: string
+  /** How completion of the action will be verified. */
+  verificationStep?: string
+  /** Result / notes from verifying the action. */
+  verificationNotes?: string
+}
+
+/** Severity of a tracked vulnerability. */
+export type VulnerabilitySeverity = 'critical' | 'high' | 'medium' | 'low' | 'informational'
+
+/** Exposure of a vulnerable asset. */
+export type VulnerabilityExposure = 'internet_facing' | 'internal' | 'authenticated' | 'unknown'
+
+/** Remediation lifecycle state of a tracked vulnerability. */
+export type VulnerabilityStatus =
+  | 'open'
+  | 'in_progress'
+  | 'remediated'
+  | 'accepted_risk'
+  | 'false_positive'
+
+/**
+ * A tracked vulnerability (from a scanner-style finding). Local documentation of
+ * risk, ownership, remediation, and verification — not a live scanner integration.
+ */
+export interface Vulnerability {
+  id: string
+  /** Affected asset (host/service/app). */
+  asset: string
+  /** Vulnerability name / title. */
+  name: string
+  /** CVE id if applicable (synthetic or a safe public reference). */
+  cve?: string
+  severity: VulnerabilitySeverity
+  exposure: VulnerabilityExposure
+  /** Business impact if exploited. */
+  businessImpact: string
+  /** Recommended remediation. */
+  remediation: string
+  /** Who owns the remediation. */
+  owner: string
+  status: VulnerabilityStatus
+  /** Target remediation date (ISO 8601, date only is fine). */
+  dueDate?: string
+  /** How/whether the fix was verified. */
+  verificationNotes: string
+  /** Evidence supporting the vulnerability. */
+  relatedEvidenceIds?: string[]
+  /** Findings supporting the vulnerability. */
+  relatedFindingIds?: string[]
 }
 
 /** Query language for a documented (not executed) investigation query. */
@@ -408,6 +461,8 @@ export interface SocCase {
   findings: Finding[]
   mitreMappings: MitreMapping[]
   recommendations: Recommendation[]
+  /** Optional tracked vulnerabilities (risk / ownership / remediation / verification). */
+  vulnerabilities?: Vulnerability[]
   /** Optional log/data sources used in the investigation. */
   logSources?: LogSource[]
   /** Optional plain-language summary for non-technical stakeholders. */

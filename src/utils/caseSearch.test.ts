@@ -55,6 +55,17 @@ describe('searchCases', () => {
     expect(byFramework.some((r) => r.type === 'mitre')).toBe(true)
   })
 
+  it('finds tracked vulnerabilities by name, CVE, and asset', () => {
+    const withVuln = demoCases.find((c) => (c.vulnerabilities ?? []).length > 0)
+    expect(withVuln).toBeTruthy()
+    const vuln = withVuln!.vulnerabilities![0]
+    expect(searchCases(demoCases, vuln.name.split(' ')[0]).some((r) => r.type === 'vulnerability')).toBe(true)
+    if (vuln.cve) {
+      expect(searchCases(demoCases, 'CVE-2026-00000').some((r) => r.type === 'vulnerability')).toBe(true)
+    }
+    expect(searchCases(demoCases, 'web-edge-01').some((r) => r.type === 'vulnerability')).toBe(true)
+  })
+
   it('returns no results for text that does not exist', () => {
     const results = searchCases(demoCases, 'zzzznotpresentquery')
     expect(results).toEqual([])

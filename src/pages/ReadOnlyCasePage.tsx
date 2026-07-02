@@ -23,6 +23,9 @@ import {
   statusLabels,
   timelinePhaseLabels,
   verdictLabels,
+  vulnerabilityExposureLabels,
+  vulnerabilitySeverityLabels,
+  vulnerabilityStatusLabels,
 } from '../data/labels'
 import { buildCaseReport, reportFilename } from '../utils/caseReport'
 import { buildCaseHtmlDocument, caseHtmlFilename } from '../utils/caseHtml'
@@ -473,11 +476,44 @@ export function ReadOnlyCasePage({
                   {recommendation.status ? ` · ${recommendationStatusLabels[recommendation.status]}` : ''}
                 </span>
                 {recommendation.description && <p>{recommendation.description}</p>}
+                {recommendation.owner && <span className="viewer-meta">Owner: {recommendation.owner}</span>}
+                {recommendation.risk && <span className="viewer-meta">Risk if not done: {recommendation.risk}</span>}
+                {recommendation.verificationStep && <span className="viewer-meta">Verification: {recommendation.verificationStep}</span>}
+                {recommendation.verificationNotes && <span className="viewer-meta">Verification notes: {recommendation.verificationNotes}</span>}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {(socCase.vulnerabilities ?? []).length > 0 && (
+        <section className="card viewer-section">
+          <h2 className="detail-section__title">
+            Vulnerabilities {sectionCount(socCase.vulnerabilities!.length)}
+          </h2>
+          <ul className="viewer-list">
+            {socCase.vulnerabilities!.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.name}</strong>
+                <span className="viewer-meta">
+                  {vulnerabilitySeverityLabels[entry.severity]} · {vulnerabilityExposureLabels[entry.exposure]} · {vulnerabilityStatusLabels[entry.status]}
+                  {entry.cve ? ` · ${entry.cve}` : ''}
+                  {entry.asset ? ` · ${entry.asset}` : ''}
+                </span>
+                {entry.businessImpact && <p><strong>Business impact:</strong> {entry.businessImpact}</p>}
+                {entry.remediation && <p><strong>Remediation:</strong> {entry.remediation}</p>}
+                {(entry.owner || entry.dueDate) && (
+                  <span className="viewer-meta">
+                    {entry.owner ? `Owner: ${entry.owner}` : ''}
+                    {entry.dueDate ? `${entry.owner ? ' · ' : ''}Due: ${formatDateTime(entry.dueDate)}` : ''}
+                  </span>
+                )}
+                {entry.verificationNotes && <p><strong>Verification:</strong> {entry.verificationNotes}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card viewer-section">
         <h2 className="detail-section__title">Case quality / limitations</h2>

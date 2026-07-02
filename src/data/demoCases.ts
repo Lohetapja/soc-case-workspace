@@ -1557,12 +1557,140 @@ const dataExfilCloudSharing: SocCase = {
   updatedAt: '2026-06-22T17:30:00Z',
 }
 
+const internetFacingVuln: SocCase = {
+  id: 'case-internet-vuln',
+  title: 'Internet-Facing Critical Vulnerability',
+  summary:
+    'A scheduled authenticated scan flagged a critical, unauthenticated remote-code-execution vulnerability on an internet-facing edge portal server. The analyst must confirm exposure, rate business risk, assign remediation, and define verification. Synthetic data only.',
+  source: 'other',
+  sourceDetail: 'Vulnerability scanner (synthetic)',
+  severity: 'critical',
+  status: 'investigating',
+  owner: 'v.antony',
+  affectedEntities: [
+    { id: 'c6-en-host', type: 'host', value: 'web-edge-01', role: 'Internet-facing edge portal server (DMZ)' },
+    { id: 'c6-en-ip', type: 'ip_address', value: '198.51.100.32', role: 'Public IP of web-edge-01 (synthetic, TEST-NET-2)' },
+    { id: 'c6-en-domain', type: 'domain', value: 'portal.example', role: 'Public hostname served by web-edge-01' },
+  ],
+  evidence: [
+    {
+      id: 'c6-ev-scan',
+      type: 'other',
+      title: 'Scanner result: critical RCE on web-edge-01',
+      detail:
+        'Authenticated scan reported CVE-2026-00000 (synthetic) — unauthenticated RCE, CVSS 9.8 — on the edge portal service listening on 443/tcp. The plugin marks the host as internet-reachable.',
+      source: 'Vulnerability scanner (synthetic)',
+      observedAt: '2026-06-25T02:10:00Z',
+      analystNote: 'Critical severity plus internet exposure — prioritize.',
+    },
+    {
+      id: 'c6-ev-asset',
+      type: 'other',
+      title: 'Asset inventory record for web-edge-01',
+      detail:
+        'CMDB lists web-edge-01 in the DMZ zone, owner Infrastructure team, business service "customer portal" (tier-1), exposed to the internet on 443/tcp.',
+      source: 'Asset inventory / CMDB (synthetic)',
+      observedAt: '2026-06-25T02:30:00Z',
+    },
+    {
+      id: 'c6-ev-firewall',
+      type: 'network',
+      title: 'Firewall rule confirming public exposure',
+      detail: 'Perimeter firewall permits 0.0.0.0/0 -> 198.51.100.32:443. No WAF in path at time of scan.',
+      source: 'Firewall config export (synthetic)',
+      observedAt: '2026-06-25T03:00:00Z',
+    },
+  ],
+  timeline: [
+    { id: 'c6-tl-1', timestamp: '2026-06-25T02:10:00Z', title: 'Critical vulnerability detected by scan', description: 'Scheduled authenticated scan flags CVE-2026-00000 (synthetic) on web-edge-01.', phase: 'detection', relatedEvidenceIds: ['c6-ev-scan'] },
+    { id: 'c6-tl-2', timestamp: '2026-06-25T03:00:00Z', title: 'Exposure confirmed', description: 'Analyst confirms the host is internet-facing on 443 with no WAF in front.', phase: 'analyst_action', relatedEvidenceIds: ['c6-ev-firewall', 'c6-ev-asset'] },
+    { id: 'c6-tl-3', timestamp: '2026-06-25T04:30:00Z', title: 'Remediation assigned', description: 'Ticket raised to Infrastructure team; interim WAF virtual patch requested while the vendor patch is scheduled.', phase: 'containment' },
+    { id: 'c6-tl-4', timestamp: '2026-06-26T09:00:00Z', title: 'Patch applied and re-scan clean', description: 'Vendor patch deployed to web-edge-01; the follow-up authenticated scan no longer reports the vulnerability.', phase: 'containment', relatedEvidenceIds: ['c6-ev-scan'] },
+  ],
+  analystQuestions: [
+    { id: 'c6-q-1', question: 'Is the vulnerable service actually reachable and exploitable from the internet?', status: 'answered', answer: 'Yes — reachable on 443 from any source, with no compensating WAF at detection time.', rationale: 'Firewall export and asset record confirm public exposure.', createdAt: '2026-06-25T02:40:00Z', answeredAt: '2026-06-25T03:05:00Z' },
+    { id: 'c6-q-2', question: 'Is there any evidence the vulnerability was exploited before patching?', status: 'open', createdAt: '2026-06-25T03:10:00Z' },
+  ],
+  findings: [
+    { id: 'c6-f-1', title: 'Critical internet-facing RCE on the customer portal edge server', description: 'web-edge-01 ran an unpatched edge portal service vulnerable to unauthenticated remote code execution (CVE-2026-00000, synthetic), reachable from the internet with no WAF. This is a high-likelihood, high-impact exposure requiring urgent remediation.', confidence: 'high', category: 'misconfiguration', severity: 'critical', status: 'confirmed', relatedEvidenceIds: ['c6-ev-scan', 'c6-ev-firewall'] },
+  ],
+  mitreMappings: [
+    { id: 'c6-mt-1', tactic: 'Initial Access', techniqueId: 'T1190', techniqueName: 'Exploit Public-Facing Application', rationale: 'An internet-facing service with a critical unauthenticated RCE is directly exploitable for initial access; the mapping records the pre-exploitation exposure even though no compromise was confirmed.', confidence: 'medium', nistCsf: 'identify', cisControl: 'Vulnerability Management', iso27001: 'vulnerability management', relatedFindingIds: ['c6-f-1'], relatedEvidenceIds: ['c6-ev-scan'] },
+  ],
+  recommendations: [
+    { id: 'c6-rec-1', title: 'Apply the vendor patch to web-edge-01', description: 'Deploy the fixed version of the edge portal service.', priority: 'high', category: 'eradication', status: 'completed', owner: 'Infrastructure team', risk: 'An unpatched internet-facing RCE is likely to be exploited.', verificationStep: 'Re-run the authenticated scan against web-edge-01.', verificationNotes: 'Re-scan on 2026-06-26 no longer reports the vulnerability.' },
+    { id: 'c6-rec-2', title: 'Place a WAF / virtual patch in front of the portal', description: 'Add a WAF rule to block exploit patterns as a compensating control until patching completes.', priority: 'high', category: 'containment', status: 'in_progress', owner: 'Network team', risk: 'Without a compensating control there is an exposure gap until patching completes.', verificationStep: 'Confirm the WAF rule is active and test a benign blocked request.' },
+    { id: 'c6-rec-3', title: 'Sweep other DMZ assets for similar exposure', description: 'Check for other unpatched internet-facing services.', priority: 'medium', category: 'prevention', status: 'proposed', owner: 'Vulnerability management' },
+  ],
+  vulnerabilities: [
+    {
+      id: 'c6-vuln-1',
+      asset: 'web-edge-01 (DMZ, 198.51.100.32)',
+      name: 'Unauthenticated RCE in edge portal service',
+      cve: 'CVE-2026-00000 (synthetic)',
+      severity: 'critical',
+      exposure: 'internet_facing',
+      businessImpact:
+        'Compromise of the tier-1 customer portal server could allow remote code execution, service disruption, and a foothold into the DMZ — high business and reputational impact.',
+      remediation:
+        'Apply the vendor patch, add a WAF virtual patch as an interim compensating control, and confirm no exploitation occurred.',
+      owner: 'Infrastructure team',
+      status: 'remediated',
+      dueDate: '2026-06-26',
+      verificationNotes:
+        'Vendor patch deployed 2026-06-26; follow-up authenticated scan is clean. Exploitation review still open.',
+      relatedEvidenceIds: ['c6-ev-scan', 'c6-ev-firewall'],
+      relatedFindingIds: ['c6-f-1'],
+    },
+  ],
+  logSources: [
+    { id: 'c6-ls-scanner', name: 'Vulnerability scanner results', category: 'vulnerability_scanner', proves: 'Detected vulnerabilities, CVSS/severity, affected host, and whether the plugin considers the host internet-reachable.', limitations: 'Authenticated coverage depends on scan credentials and schedule; a finding is potential risk, not proof of exploitation.', exampleFields: 'host, plugin_id, cve, cvss, severity, port', relatedEvidenceIds: ['c6-ev-scan'] },
+    { id: 'c6-ls-cmdb', name: 'Asset inventory / CMDB', category: 'other', proves: 'Asset ownership, business criticality, network zone, and exposure of the affected host.', limitations: 'Only as accurate as the last inventory sync; shadow or unmanaged assets may be missing.', relatedEvidenceIds: ['c6-ev-asset'] },
+  ],
+  businessSummary:
+    'A critical security weakness was found on a public-facing server that runs the customer portal. If left unfixed, an attacker could take the server over from the internet. It was patched the next day and confirmed fixed by a follow-up scan; a check for any earlier misuse is still in progress.',
+  queries: [
+    {
+      id: 'c6-qry-kql',
+      title: 'Confirm public exposure of the affected host',
+      language: 'kql',
+      dataSource: 'Firewall / network flow logs (synthetic)',
+      query: [
+        'NetworkFlows',
+        '| where DestIp == "198.51.100.32" and DestPort == 443',
+        '| where not(ipv4_is_private(SrcIp))',
+        '| summarize Sessions = count(), Sources = dcount(SrcIp) by bin(TimeGenerated, 1h)',
+        '| order by TimeGenerated asc',
+      ].join('\n'),
+      goal: 'Confirm the vulnerable host accepts inbound connections from the internet on the affected port.',
+      truePositive: 'Inbound 443/tcp sessions to 198.51.100.32 from external (non-RFC1918) source addresses.',
+      falsePositives:
+        'Health-check probes, security scanners, and CDN/WAF source ranges. Filter known-good sources before concluding exposure.',
+      interpretation:
+        'Backs the exposure assessment: the asset really is reachable from the internet, which raises the risk rating.',
+      status: 'educational_example',
+      relatedEvidenceIds: ['c6-ev-firewall'],
+    },
+  ],
+  closure: {
+    verdict: 'true_positive',
+    closureStatus: 'monitoring',
+    rationale:
+      'Confirmed critical internet-facing vulnerability; patched and verified clean by re-scan. Kept in monitoring pending the exploitation review and a DMZ exposure sweep.',
+    recommendedAction: 'Complete the exploitation review and the DMZ exposure sweep, then close.',
+    impactSummary: 'Tier-1 customer portal server; high potential impact, no confirmed compromise.',
+  },
+  createdAt: '2026-06-25T02:10:00Z',
+  updatedAt: '2026-06-26T09:15:00Z',
+}
+
 const demoCasesBase: SocCase[] = [
   suspiciousPowerShell,
   impossibleTravel,
   malwareEdrAlert,
   suspiciousAdminActivity,
   dataExfilCloudSharing,
+  internetFacingVuln,
 ]
 
 /**

@@ -14,4 +14,5 @@ export const sampleLibrary: SampleEntry[] = [
   { caseId: 'case-malware-edr', name: 'Malware / EDR Alert' },
   { caseId: 'case-suspicious-admin', name: 'Suspicious Admin Activity' },
   { caseId: 'case-cloud-exfil-sharing', name: 'Data Exfiltration / Cloud Sharing' },
+  { caseId: 'case-internet-vuln', name: 'Internet-Facing Critical Vulnerability' },
 ]

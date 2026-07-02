@@ -20,6 +20,9 @@ import {
   sourceLabels,
   statusLabels,
   verdictLabels,
+  vulnerabilityExposureLabels,
+  vulnerabilitySeverityLabels,
+  vulnerabilityStatusLabels,
 } from '../data/labels'
 import { formatDateTime } from './format'
 import { reviewCaseQuality } from './caseQuality'
@@ -58,6 +61,7 @@ export function buildCaseReport(socCase: SocCase): string {
     decisionJournal(socCase),
     closureRationale(socCase),
     recommendations(socCase),
+    vulnerabilities(socCase),
     missingEvidence(socCase),
     caseQualityLimitations(socCase),
     labTrainingContext(socCase),
@@ -280,9 +284,38 @@ function recommendations(socCase: SocCase): string {
       `${priorityLabels[rec.priority]} priority`,
       rec.status && recommendationStatusLabels[rec.status],
     ].filter(Boolean).join(' · ')
-    return `- **${rec.title}** (${metadata})${rec.description ? `: ${rec.description}` : ''}`
+    const lines = [`- **${rec.title}** (${metadata})${rec.description ? `: ${rec.description}` : ''}`]
+    if (rec.owner) lines.push(`  - Owner: ${rec.owner}`)
+    if (rec.risk) lines.push(`  - Risk if not done: ${rec.risk}`)
+    if (rec.verificationStep) lines.push(`  - Verification: ${rec.verificationStep}`)
+    if (rec.verificationNotes) lines.push(`  - Verification notes: ${rec.verificationNotes}`)
+    return lines.join('\n')
   })
   return `${head}\n\n${rows.join('\n')}`
+}
+
+function vulnerabilities(socCase: SocCase): string | null {
+  const items = socCase.vulnerabilities ?? []
+  if (items.length === 0) return null
+  const blocks = items.map((entry) => {
+    const meta = [
+      `${vulnerabilitySeverityLabels[entry.severity]} severity`,
+      vulnerabilityExposureLabels[entry.exposure],
+      vulnerabilityStatusLabels[entry.status],
+      entry.cve || undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const lines = [`### ${entry.name}`, `_${meta}_`]
+    if (entry.asset) lines.push('', `- **Asset:** ${entry.asset}`)
+    if (entry.businessImpact) lines.push(`- **Business impact:** ${entry.businessImpact}`)
+    if (entry.remediation) lines.push(`- **Remediation:** ${entry.remediation}`)
+    if (entry.owner) lines.push(`- **Owner:** ${entry.owner}`)
+    if (entry.dueDate) lines.push(`- **Due:** ${formatDateTime(entry.dueDate)}`)
+    if (entry.verificationNotes) lines.push(`- **Verification:** ${entry.verificationNotes}`)
+    return lines.join('\n')
+  })
+  return `## Vulnerability tracker\n\n${blocks.join('\n\n')}`
 }
 
 function closureRationale(socCase: SocCase): string {

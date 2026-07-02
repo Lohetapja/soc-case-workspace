@@ -23,6 +23,9 @@ import type {
   RecommendationStatus,
   Severity,
   TimelinePhase,
+  VulnerabilityExposure,
+  VulnerabilitySeverity,
+  VulnerabilityStatus,
 } from '../types'
 
 /**
@@ -152,6 +155,29 @@ export const questionStatusLabels: Record<QuestionStatus, string> = {
   open: 'Open',
   answered: 'Answered',
   not_applicable: 'Not applicable',
+}
+
+export const vulnerabilitySeverityLabels: Record<VulnerabilitySeverity, string> = {
+  critical: 'Critical',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  informational: 'Informational',
+}
+
+export const vulnerabilityExposureLabels: Record<VulnerabilityExposure, string> = {
+  internet_facing: 'Internet-facing',
+  internal: 'Internal',
+  authenticated: 'Authenticated',
+  unknown: 'Unknown',
+}
+
+export const vulnerabilityStatusLabels: Record<VulnerabilityStatus, string> = {
+  open: 'Open',
+  in_progress: 'In progress',
+  remediated: 'Remediated',
+  accepted_risk: 'Accepted risk',
+  false_positive: 'False positive',
 }
 
 export const logSourceCategoryLabels: Record<LogSourceCategory, string> = {

@@ -8,6 +8,7 @@ export type QualityCheckGroup =
   | 'reasoning'
   | 'mitre'
   | 'queries'
+  | 'vulnerabilities'
   | 'agents'
   | 'closure'
 
@@ -473,6 +474,32 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
           : 'Documented queries include an analyst interpretation and false-positive notes.',
       detail:
         weakQueries.length > 0 ? weakQueries.map((entry) => entry.title).join(' • ') : undefined,
+    })
+  }
+
+  // Vulnerabilities — only reviewed when the case actually tracks them, so cases
+  // without a vulnerability tracker are never nagged.
+  const vulnerabilities = socCase.vulnerabilities ?? []
+  if (vulnerabilities.length > 0) {
+    const weakVulns = vulnerabilities.filter(
+      (entry) =>
+        !entry.remediation?.trim() ||
+        (entry.status === 'remediated' && !entry.verificationNotes?.trim()) ||
+        ((entry.severity === 'critical' || entry.severity === 'high') && !entry.businessImpact?.trim()),
+    )
+    add({
+      id: 'vulnerability-quality',
+      group: 'vulnerabilities',
+      status: weakVulns.length > 0 ? 'warning' : 'pass',
+      title:
+        weakVulns.length > 0
+          ? `${weakVulns.length} tracked ${weakVulns.length === 1 ? 'vulnerability needs' : 'vulnerabilities need'} more detail`
+          : `${vulnerabilities.length} tracked ${vulnerabilities.length === 1 ? 'vulnerability is' : 'vulnerabilities are'} documented`,
+      guidance:
+        weakVulns.length > 0
+          ? 'Each vulnerability should have a remediation; remediated items should have verification notes; and high/critical items should explain business impact.'
+          : 'Tracked vulnerabilities include severity, exposure, remediation, status, and verification where relevant.',
+      detail: weakVulns.length > 0 ? weakVulns.map((entry) => entry.name).join(' • ') : undefined,
     })
   }
 

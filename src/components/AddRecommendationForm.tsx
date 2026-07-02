@@ -19,6 +19,10 @@ export function AddRecommendationForm({ onAdd, onCancel }: AddRecommendationForm
   const [priority, setPriority] = useState<RecommendationPriority>('medium')
   const [status, setStatus] = useState<RecommendationStatus>('proposed')
   const [description, setDescription] = useState('')
+  const [owner, setOwner] = useState('')
+  const [risk, setRisk] = useState('')
+  const [verificationStep, setVerificationStep] = useState('')
+  const [verificationNotes, setVerificationNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -36,7 +40,7 @@ export function AddRecommendationForm({ onAdd, onCancel }: AddRecommendationForm
       return
     }
     setError(null)
-    onAdd({ title, category, priority, status, description })
+    onAdd({ title, category, priority, status, description, owner, risk, verificationStep, verificationNotes })
   }
 
   return (
@@ -53,6 +57,24 @@ export function AddRecommendationForm({ onAdd, onCancel }: AddRecommendationForm
       <div className="form__field">
         <label className="form__label" htmlFor="rec-notes">Rationale / notes</label>
         <textarea id="rec-notes" className="form__textarea" value={description} onChange={(event) => setDescription(event.target.value)} />
+      </div>
+      <div className="form__row--inline">
+        <div className="form__field">
+          <label className="form__label" htmlFor="rec-owner">Owner (optional)</label>
+          <input id="rec-owner" className="form__input" value={owner} onChange={(event) => setOwner(event.target.value)} placeholder="e.g. Endpoint team" />
+        </div>
+        <div className="form__field">
+          <label className="form__label" htmlFor="rec-risk">Risk / impact if not done (optional)</label>
+          <input id="rec-risk" className="form__input" value={risk} onChange={(event) => setRisk(event.target.value)} placeholder="e.g. Repeat compromise likely" />
+        </div>
+      </div>
+      <div className="form__field">
+        <label className="form__label" htmlFor="rec-verify-step">Verification step (optional)</label>
+        <input id="rec-verify-step" className="form__input" value={verificationStep} onChange={(event) => setVerificationStep(event.target.value)} placeholder="How completion will be confirmed." />
+      </div>
+      <div className="form__field">
+        <label className="form__label" htmlFor="rec-verify-notes">Verification result / notes (optional)</label>
+        <textarea id="rec-verify-notes" className="form__textarea" value={verificationNotes} onChange={(event) => setVerificationNotes(event.target.value)} placeholder="Result of verifying the action." />
       </div>
       {error && <p className="form__error" role="alert">{error}</p>}
       <div className="form__actions"><button type="submit" className="btn">Add recommendation</button><button type="button" className="btn btn--secondary" onClick={onCancel}>Cancel</button></div>

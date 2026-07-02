@@ -16,6 +16,9 @@ import {
   recommendationStatusLabels,
   timelinePhaseLabels,
   verdictLabels,
+  vulnerabilityExposureLabels,
+  vulnerabilitySeverityLabels,
+  vulnerabilityStatusLabels,
 } from '../data/labels'
 
 /**
@@ -35,6 +38,7 @@ export type SearchResultType =
   | 'mitre'
   | 'closure'
   | 'recommendation'
+  | 'vulnerability'
   | 'query'
   | 'lab'
 
@@ -64,6 +68,7 @@ export const SEARCH_GROUPS: { type: SearchResultType; label: string }[] = [
   { type: 'mitre', label: 'MITRE Mapping' },
   { type: 'closure', label: 'Closure' },
   { type: 'recommendation', label: 'Recommendation' },
+  { type: 'vulnerability', label: 'Vulnerability' },
   { type: 'query', label: 'Query' },
   { type: 'lab', label: 'Lab Notes' },
 ]
@@ -297,10 +302,37 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
             { label: 'Priority', value: priorityLabels[recommendation.priority] },
             { label: 'Category', value: recommendation.category ? recommendationCategoryLabels[recommendation.category] : undefined },
             { label: 'Status', value: recommendation.status ? recommendationStatusLabels[recommendation.status] : undefined },
+            { label: 'Owner', value: recommendation.owner },
+            { label: 'Risk', value: recommendation.risk },
+            { label: 'Verification', value: recommendation.verificationStep },
+            { label: 'Verification notes', value: recommendation.verificationNotes },
           ],
           query,
         ),
         recommendation.id,
+      )
+    })
+
+    ;(socCase.vulnerabilities ?? []).forEach((entry) => {
+      push(
+        'vulnerability',
+        entry.name,
+        firstMatch(
+          [
+            { label: 'Vulnerability', value: entry.name },
+            { label: 'CVE', value: entry.cve },
+            { label: 'Asset', value: entry.asset },
+            { label: 'Severity', value: vulnerabilitySeverityLabels[entry.severity] },
+            { label: 'Exposure', value: vulnerabilityExposureLabels[entry.exposure] },
+            { label: 'Business impact', value: entry.businessImpact },
+            { label: 'Remediation', value: entry.remediation },
+            { label: 'Owner', value: entry.owner },
+            { label: 'Status', value: vulnerabilityStatusLabels[entry.status] },
+            { label: 'Verification notes', value: entry.verificationNotes },
+          ],
+          query,
+        ),
+        entry.id,
       )
     })
 

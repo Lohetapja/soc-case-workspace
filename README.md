@@ -93,6 +93,8 @@ you can show:
 - **Business-readable summaries** — translating technical findings for
   non-technical stakeholders.
 - **Remediation planning** — recommendations with priority and next actions.
+- **Vulnerability tracking and remediation verification** — scanner-style items with
+  severity, exposure, ownership, status, and verification notes.
 - **Report writing** — a clean Markdown report and a static read-only HTML export.
 - **Local-first safety boundaries** — no backend, accounts, cloud sync, or live
   integrations; synthetic data only.

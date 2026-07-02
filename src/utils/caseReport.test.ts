@@ -51,6 +51,17 @@ describe('buildCaseReport', () => {
     }
   })
 
+  it('includes the vulnerability tracker and remediation verification when present', () => {
+    const withVuln = demoCases.find((c) => (c.vulnerabilities ?? []).length > 0)!
+    const report = buildCaseReport(withVuln)
+    expect(report).toContain('## Vulnerability tracker')
+    expect(report).toContain(withVuln.vulnerabilities![0].name)
+    const verified = withVuln.recommendations.find((r) => r.verificationNotes)
+    if (verified) {
+      expect(report).toContain('Verification notes:')
+    }
+  })
+
   it('omits the query appendix when a case has no queries', () => {
     const noQuery = demoCases.find((c) => (c.queries ?? []).length === 0)
     if (noQuery) {

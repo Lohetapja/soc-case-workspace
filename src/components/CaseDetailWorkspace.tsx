@@ -13,6 +13,7 @@ import type {
   NewQuestionInput,
   NewRecommendationInput,
   NewTimelineEventInput,
+  NewVulnerabilityInput,
 } from '../data/casesStore'
 import {
   closureStatusLabels,
@@ -39,6 +40,7 @@ import { useGuidedMode } from '../hooks/useGuidedMode'
 import { LabTrainingSection } from './LabTrainingSection'
 import { LogSourceSection } from './LogSourceSection'
 import { QueryWorkbookSection } from './QueryWorkbookSection'
+import { VulnerabilitySection } from './VulnerabilitySection'
 
 interface CaseDetailWorkspaceProps {
   socCase: SocCase
@@ -78,6 +80,9 @@ interface CaseDetailWorkspaceProps {
   onRemoveQuery: (queryId: string) => void
   onAddRecommendation: (input: NewRecommendationInput) => void
   onRemoveRecommendation: (recommendationId: string) => void
+  onAddVulnerability: (input: NewVulnerabilityInput) => void
+  onUpdateVulnerability: (vulnerabilityId: string, input: NewVulnerabilityInput) => void
+  onRemoveVulnerability: (vulnerabilityId: string) => void
   onSaveClosure: (input: ClosureInput) => void
   onSaveLabMetadata: (input: LabMetadataInput) => void
   onToggleChecklistItem: (itemId: string) => void
@@ -119,6 +124,9 @@ export function CaseDetailWorkspace({
   onRemoveQuery,
   onAddRecommendation,
   onRemoveRecommendation,
+  onAddVulnerability,
+  onUpdateVulnerability,
+  onRemoveVulnerability,
   onSaveClosure,
   onSaveLabMetadata,
   onToggleChecklistItem,
@@ -264,6 +272,17 @@ export function CaseDetailWorkspace({
         recommendations={socCase.recommendations}
         onAdd={onAddRecommendation}
         onRemove={onRemoveRecommendation}
+      />
+
+      <VulnerabilitySection
+        id="case-anchor-vulnerabilities"
+        vulnerabilities={socCase.vulnerabilities ?? []}
+        evidence={socCase.evidence}
+        findings={socCase.findings}
+        onAdd={onAddVulnerability}
+        onUpdate={onUpdateVulnerability}
+        onRemove={onRemoveVulnerability}
+        guidedMode={guidedMode}
       />
 
       <section className="card detail-graph-cta">
