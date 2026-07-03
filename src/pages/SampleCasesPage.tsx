@@ -142,11 +142,11 @@ export function SampleCasesPage({ onOpenCase }: SampleCasesPageProps) {
           <table className="skills-matrix__table">
             <thead>
               <tr>
-                <th>Skill</th>
-                <th>Why it matters</th>
-                <th>Where demonstrated</th>
-                <th>Example case</th>
-                <th>Role alignment</th>
+                <th scope="col">Skill</th>
+                <th scope="col">Why it matters</th>
+                <th scope="col">Where demonstrated</th>
+                <th scope="col">Example case</th>
+                <th scope="col">Role alignment</th>
               </tr>
             </thead>
             <tbody>

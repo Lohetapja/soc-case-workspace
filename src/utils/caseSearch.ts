@@ -266,9 +266,11 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
             { label: 'Technique name', value: mapping.techniqueName },
             { label: 'Tactic', value: mapping.tactic },
             { label: 'Rationale', value: mapping.rationale },
-            { label: 'NIST CSF', value: mapping.nistCsf ? nistCsfLabels[mapping.nistCsf] : undefined },
-            { label: 'CIS Control', value: mapping.cisControl },
-            { label: 'ISO 27001', value: mapping.iso27001 },
+            // Framework names are embedded in the value so searches for
+            // "NIST" / "CIS" / "ISO" match the mapping, not just the label.
+            { label: 'NIST CSF', value: mapping.nistCsf ? `NIST CSF ${nistCsfLabels[mapping.nistCsf]}` : undefined },
+            { label: 'CIS Control', value: mapping.cisControl ? `CIS ${mapping.cisControl}` : undefined },
+            { label: 'ISO 27001', value: mapping.iso27001 ? `ISO 27001 ${mapping.iso27001}` : undefined },
             { label: 'Confidence', value: confidenceLabels[mapping.confidence] },
           ],
           query,

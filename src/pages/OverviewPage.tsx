@@ -4,10 +4,12 @@ import type { SectionId } from '../types'
 
 interface OverviewPageProps {
   onNavigate: (id: SectionId) => void
+  /** Opens a specific case in the Cases workspace (used for reviewer shortcuts). */
+  onOpenCase?: (id: string) => void
 }
 
 /** Landing view: product framing plus quick links into each section. */
-export function OverviewPage({ onNavigate }: OverviewPageProps) {
+export function OverviewPage({ onNavigate, onOpenCase }: OverviewPageProps) {
   const sections = navItems.filter((item) => item.id !== 'overview')
 
   return (
@@ -46,12 +48,24 @@ export function OverviewPage({ onNavigate }: OverviewPageProps) {
           <button type="button" className="btn" onClick={() => onNavigate('samples')}>
             Open Sample Cases
           </button>
-          <button type="button" className="btn btn--secondary" onClick={() => onNavigate('cases')}>
-            Open Cases
-          </button>
-          <button type="button" className="btn btn--secondary" onClick={() => onNavigate('reports')}>
-            Open Reports
-          </button>
+          {onOpenCase && (
+            <>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => onOpenCase('case-ps-outlook')}
+              >
+                Open the phishing case →
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => onOpenCase('case-internet-vuln')}
+              >
+                Open the vulnerability case →
+              </button>
+            </>
+          )}
         </div>
       </section>
 

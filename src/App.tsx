@@ -1,22 +1,27 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { AppFooter } from './components/AppFooter'
 import { Sidebar } from './components/Sidebar'
 import { OverviewPage } from './pages/OverviewPage'
-import { SearchPage } from './pages/SearchPage'
 import { SampleCasesPage } from './pages/SampleCasesPage'
-import { AnalystGuidePage } from './pages/AnalystGuidePage'
 import { CasesPage } from './pages/CasesPage'
 import { CaseGraphPage } from './pages/CaseGraphPage'
-import { EvidencePage } from './pages/EvidencePage'
-import { TimelinePage } from './pages/TimelinePage'
-import { DecisionJournalPage } from './pages/DecisionJournalPage'
-import { MitreMappingPage } from './pages/MitreMappingPage'
-import { ReportsPage } from './pages/ReportsPage'
-import { ReadOnlyCasePage } from './pages/ReadOnlyCasePage'
-import { SettingsPage } from './pages/SettingsPage'
 import { useAppearanceSettings } from './hooks/useAppearanceSettings'
 import type { SectionId } from './types'
+
+// The first-visit path (Overview, Sample Cases, Cases, Investigation Visuals) is
+// loaded statically. The remaining sections — including the report/HTML export
+// builders, search index, and settings snapshot logic — load on demand using the
+// same React.lazy pattern as the Case Graph, keeping the initial bundle small.
+const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
+const AnalystGuidePage = lazy(() => import('./pages/AnalystGuidePage').then((m) => ({ default: m.AnalystGuidePage })))
+const EvidencePage = lazy(() => import('./pages/EvidencePage').then((m) => ({ default: m.EvidencePage })))
+const TimelinePage = lazy(() => import('./pages/TimelinePage').then((m) => ({ default: m.TimelinePage })))
+const DecisionJournalPage = lazy(() => import('./pages/DecisionJournalPage').then((m) => ({ default: m.DecisionJournalPage })))
+const MitreMappingPage = lazy(() => import('./pages/MitreMappingPage').then((m) => ({ default: m.MitreMappingPage })))
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const ReadOnlyCasePage = lazy(() => import('./pages/ReadOnlyCasePage').then((m) => ({ default: m.ReadOnlyCasePage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 /**
  * App shell: header + sidebar + main content. Navigation is simple local state
@@ -63,7 +68,7 @@ export default function App() {
   function renderSection() {
     switch (section) {
       case 'overview':
-        return <OverviewPage onNavigate={navigate} />
+        return <OverviewPage onNavigate={navigate} onOpenCase={(id) => openCaseDetail(id)} />
       case 'search':
         return <SearchPage onOpenCase={openCaseDetail} />
       case 'samples':
@@ -136,7 +141,17 @@ export default function App() {
             onClick={() => setMobileNavOpen(false)}
           />
         )}
-        <main className="app__main">{renderSection()}</main>
+        <main className="app__main">
+          <Suspense
+            fallback={
+              <div className="page">
+                <p className="cases-note">Loading section…</p>
+              </div>
+            }
+          >
+            {renderSection()}
+          </Suspense>
+        </main>
       </div>
       <AppFooter />
     </div>
