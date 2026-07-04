@@ -1,4 +1,5 @@
 import type { SocCase } from '../types'
+import { decisionAtlas } from '../data/decisionAtlas'
 import {
   closureStatusLabels,
   confidenceLabels,
@@ -41,6 +42,7 @@ export type SearchResultType =
   | 'vulnerability'
   | 'query'
   | 'lab'
+  | 'atlas'
 
 export interface SearchResult {
   /** Stable key for React lists. */
@@ -71,6 +73,7 @@ export const SEARCH_GROUPS: { type: SearchResultType; label: string }[] = [
   { type: 'vulnerability', label: 'Vulnerability' },
   { type: 'query', label: 'Query' },
   { type: 'lab', label: 'Lab Notes' },
+  { type: 'atlas', label: 'Decision Atlas' },
 ]
 
 /** Ignore very short queries to keep results meaningful. */
@@ -385,5 +388,49 @@ export function searchCases(cases: SocCase[], rawQuery: string): SearchResult[] 
     }
   }
 
+  return results
+}
+
+/**
+ * Search the static Decision Atlas library. Same substring semantics as
+ * {@link searchCases}; results carry the atlas entry id in `caseId` and are
+ * routed to the Decision Atlas page by the Search UI.
+ */
+export function searchAtlas(rawQuery: string): SearchResult[] {
+  const query = rawQuery.trim().toLowerCase()
+  if (query.length < MIN_QUERY_LENGTH) return []
+
+  const results: SearchResult[] = []
+  for (const entry of decisionAtlas) {
+    const match = firstMatch(
+      [
+        { label: 'Title', value: entry.title },
+        { label: 'Summary', value: entry.summary },
+        { label: 'Scenario', value: entry.scenario },
+        { label: 'Role alignment', value: entry.roleAlignment.join(', ') },
+        { label: 'Cert mapping', value: entry.certMapping.join(', ') },
+        { label: 'MITRE', value: entry.mitre.join(' · ') },
+        { label: 'Frameworks', value: entry.frameworkTags?.join(' · ') },
+        { label: 'Evidence needed', value: entry.evidenceNeeded.map((item) => `${item.name} — ${item.whyItMatters}`).join(' • ') },
+        { label: 'Decision questions', value: entry.decisionPoints?.map((point) => point.question).join(' • ') },
+        { label: 'Outcomes', value: entry.outcomes.map((outcome) => `${outcome.outcome}: ${outcome.meaning}`).join(' • ') },
+        { label: 'False positives', value: entry.falsePositives?.join(' • ') },
+        { label: 'Common mistakes', value: entry.commonMistakes.join(' • ') },
+        { label: 'Report note', value: entry.reportNote },
+      ],
+      query,
+    )
+    if (match) {
+      results.push({
+        id: `atlas:${entry.id}`,
+        type: 'atlas',
+        caseId: entry.id,
+        caseTitle: 'Decision Atlas',
+        itemTitle: entry.title,
+        section: match.label,
+        snippet: match.snippet,
+      })
+    }
+  }
   return results
 }

@@ -60,6 +60,11 @@ const guideCards = [
       'A recommendation is not done until it is verified. For each action, note the owner, status, and how you would confirm it actually worked — that is what turns analysis into improvement.',
   },
   {
+    title: 'How to use Decision Atlas',
+    body:
+      'Decision Atlas shows reusable reasoning paths. Start with a scenario, review the evidence checklist, follow the decision questions, compare possible outcomes, note false positives, then document the result in the case. It is a thinking aid, not an automated decision engine.',
+  },
+  {
     title: 'How to use this as a portfolio case',
     body:
       'Choose a case type, document synthetic evidence, explain the queries you would run (with false positives), map findings to MITRE and NIST/CIS/ISO, write a plain-language business summary, add remediation with verification, then export the Markdown or HTML report and screenshot the read-only view.',

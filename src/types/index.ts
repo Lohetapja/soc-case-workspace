@@ -14,6 +14,7 @@ export type SectionId =
   | 'timeline'
   | 'journal'
   | 'mitre'
+  | 'atlas'
   | 'reports'
   | 'viewer'
   | 'settings'

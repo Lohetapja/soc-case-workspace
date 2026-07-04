@@ -90,6 +90,13 @@ export const skillsMatrix: SkillsMatrixRow[] = [
     roles: 'Technical Security Analyst',
   },
   {
+    skill: 'Reusable analyst decision-making',
+    whyItMatters: 'Repeatable reasoning paths — evidence, questions, outcomes, documentation — beat ad-hoc triage.',
+    whereDemonstrated: 'Decision Atlas (trees, adversary view, playbooks)',
+    exampleCase: 'Suspicious PowerShell tree',
+    roles: 'SOC Analyst, Detection Analyst',
+  },
+  {
     skill: 'Business / executive reporting',
     whyItMatters: 'Translating technical findings into plain language for stakeholders.',
     whereDemonstrated: 'Business summary, Markdown report, read-only + HTML export',

@@ -22,6 +22,7 @@ const MitreMappingPage = lazy(() => import('./pages/MitreMappingPage').then((m) 
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 const ReadOnlyCasePage = lazy(() => import('./pages/ReadOnlyCasePage').then((m) => ({ default: m.ReadOnlyCasePage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const DecisionAtlasPage = lazy(() => import('./pages/DecisionAtlasPage').then((m) => ({ default: m.DecisionAtlasPage })))
 
 /**
  * App shell: header + sidebar + main content. Navigation is simple local state
@@ -70,7 +71,7 @@ export default function App() {
       case 'overview':
         return <OverviewPage onNavigate={navigate} onOpenCase={(id) => openCaseDetail(id)} />
       case 'search':
-        return <SearchPage onOpenCase={openCaseDetail} />
+        return <SearchPage onOpenCase={openCaseDetail} onOpenAtlas={() => navigate('atlas')} />
       case 'samples':
         return <SampleCasesPage onOpenCase={openCaseDetail} />
       case 'guide':
@@ -102,6 +103,8 @@ export default function App() {
         return <DecisionJournalPage onOpenCase={openCaseDetail} />
       case 'mitre':
         return <MitreMappingPage onOpenCase={openCaseDetail} />
+      case 'atlas':
+        return <DecisionAtlasPage onOpenCase={openCaseDetail} />
       case 'reports':
         return (
           <ReportsPage

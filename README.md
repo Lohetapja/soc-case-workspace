@@ -280,6 +280,28 @@ alignment, frameworks covered), shown on the Sample Cases page and in exports.
 An in-app **Skills Matrix** (Sample Cases page) maps each skill to where it is
 demonstrated and which case shows it.
 
+## Decision Atlas
+
+**Decision Atlas** is a curated, static library of reusable analyst reasoning
+paths: for recurring scenarios it shows what evidence matters, which questions
+to ask, what outcomes are plausible, and what should be documented.
+
+First entries included:
+
+- **Defensive Trees** — Suspicious PowerShell, Phishing Email Triage, Password
+  Spray / Suspicious Sign-ins.
+- **Adversary View** — Password Spraying and Web Scanning / Intrusion Attempts,
+  written strictly from a **defender visibility and response** perspective. This
+  section explains behavior patterns and telemetry only — it contains **no
+  payloads, commands, or offensive procedures**.
+- **Playbooks** — reusable investigation flows for PowerShell,
+  phishing-to-execution, and password-spray triage.
+
+Decision Atlas is a thinking aid, not an automated decision engine. It is not
+a hacking tutorial, a playbook automation system, or a replacement for real SOC
+tooling, and entries link back to the synthetic sample cases where the
+reasoning can be applied.
+
 ## Core workflow
 
 A case moves through a structured investigation path:

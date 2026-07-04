@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SocCase } from '../types'
 import { demoCases } from '../data/demoCases'
-import { MIN_QUERY_LENGTH, searchCases } from './caseSearch'
+import { MIN_QUERY_LENGTH, searchAtlas, searchCases } from './caseSearch'
 
 const sample = demoCases[0]
 
@@ -71,6 +71,17 @@ describe('searchCases', () => {
     expect(bySkill.some((r) => r.type === 'case' && r.section === 'Skills demonstrated')).toBe(true)
     const byRole = searchCases(demoCases, 'Vulnerability Management Analyst')
     expect(byRole.some((r) => r.type === 'case' && r.section === 'Role alignment')).toBe(true)
+  })
+
+  it('finds Decision Atlas entries by title, cert, and content', () => {
+    expect(searchAtlas('')).toEqual([])
+    const byTitle = searchAtlas('Suspicious PowerShell')
+    expect(byTitle.some((r) => r.type === 'atlas')).toBe(true)
+    const byCert = searchAtlas('SC-200')
+    expect(byCert.length).toBeGreaterThan(0)
+    expect(byCert.every((r) => r.type === 'atlas')).toBe(true)
+    const bySpray = searchAtlas('password spray')
+    expect(bySpray.some((r) => r.itemTitle.toLowerCase().includes('password spray'))).toBe(true)
   })
 
   it('returns no results for text that does not exist', () => {

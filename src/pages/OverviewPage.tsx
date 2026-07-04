@@ -78,6 +78,10 @@ export function OverviewPage({ onNavigate, onOpenCase }: OverviewPageProps) {
           <li>Timeline building and analyst decision journaling</li>
           <li>MITRE ATT&amp;CK plus NIST CSF / CIS / ISO 27001 mapping with rationale</li>
           <li>Vulnerability tracking and remediation verification</li>
+          <li>
+            Decision Atlas — reusable decision paths for common scenarios such as suspicious
+            PowerShell, phishing, and password spraying
+          </li>
           <li>Business / stakeholder summaries and report writing</li>
           <li>Local-first safety boundaries — no backend, no live integrations, synthetic data only</li>
         </ul>

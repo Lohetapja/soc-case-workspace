@@ -3,12 +3,15 @@ import { useCases } from '../hooks/useCases'
 import {
   MIN_QUERY_LENGTH,
   SEARCH_GROUPS,
+  searchAtlas,
   searchCases,
   type SearchResult,
 } from '../utils/caseSearch'
 
 interface SearchPageProps {
   onOpenCase: (id: string) => void
+  /** Opens the Decision Atlas page (atlas results are not case-bound). */
+  onOpenAtlas?: () => void
 }
 
 /** Highlight every case-insensitive occurrence of `query` inside `text`. */
@@ -38,7 +41,7 @@ function Highlight({ text, query }: { text: string; query: string }): ReactNode 
 }
 
 /** Local-only search across all cases stored in this browser. */
-export function SearchPage({ onOpenCase }: SearchPageProps) {
+export function SearchPage({ onOpenCase, onOpenAtlas }: SearchPageProps) {
   const { cases } = useCases()
   const [query, setQuery] = useState('')
 
@@ -46,7 +49,10 @@ export function SearchPage({ onOpenCase }: SearchPageProps) {
   const tooShort = trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH
   const active = trimmed.length >= MIN_QUERY_LENGTH
 
-  const results = useMemo(() => searchCases(cases, query), [cases, query])
+  const results = useMemo(
+    () => [...searchCases(cases, query), ...searchAtlas(query)],
+    [cases, query],
+  )
   const grouped = useMemo(
     () =>
       SEARCH_GROUPS.map((group) => ({
@@ -109,7 +115,15 @@ export function SearchPage({ onOpenCase }: SearchPageProps) {
               <ul className="search-results">
                 {group.items.map((result) => (
                   <li key={result.id}>
-                    <SearchResultButton result={result} query={trimmed} onOpenCase={onOpenCase} />
+                    <SearchResultButton
+                      result={result}
+                      query={trimmed}
+                      onOpen={() =>
+                        result.type === 'atlas' && onOpenAtlas
+                          ? onOpenAtlas()
+                          : onOpenCase(result.caseId)
+                      }
+                    />
                   </li>
                 ))}
               </ul>
@@ -124,18 +138,19 @@ export function SearchPage({ onOpenCase }: SearchPageProps) {
 function SearchResultButton({
   result,
   query,
-  onOpenCase,
+  onOpen,
 }: {
   result: SearchResult
   query: string
-  onOpenCase: (id: string) => void
+  onOpen: () => void
 }) {
+  const isAtlas = result.type === 'atlas'
   return (
     <button
       type="button"
       className="search-result"
-      onClick={() => onOpenCase(result.caseId)}
-      title={`Open case: ${result.caseTitle}`}
+      onClick={onOpen}
+      title={isAtlas ? 'Open Decision Atlas' : `Open case: ${result.caseTitle}`}
     >
       <div className="search-result__top">
         <span className="search-result__case">{result.caseTitle}</span>
@@ -147,7 +162,7 @@ function SearchResultButton({
       <p className="search-result__snippet">
         <Highlight text={result.snippet} query={query} />
       </p>
-      <span className="search-result__open">Open case →</span>
+      <span className="search-result__open">{isAtlas ? 'Open Decision Atlas →' : 'Open case →'}</span>
     </button>
   )
 }

@@ -45,6 +45,12 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: 'Decision Atlas',
+    items: [
+      { id: 'atlas', label: 'Decision Atlas', description: 'Reusable analyst reasoning paths for common scenarios.' },
+    ],
+  },
+  {
     title: 'Outputs',
     items: [
       { id: 'reports', label: 'Reports', description: 'Preview, copy, or download a Markdown report.' },
