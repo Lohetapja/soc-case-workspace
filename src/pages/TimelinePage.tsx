@@ -52,7 +52,7 @@ export function TimelinePage({ onOpenCase }: TimelinePageProps) {
         <h1 className="page__title">Timeline</h1>
         <p className="page__subtitle">
           All timeline events across your cases, in chronological order ({items.length}{' '}
-          {items.length === 1 ? 'event' : 'events'}). Read-only — edit inside a case.
+          {items.length === 1 ? 'event' : 'events'}). Read-only, edit inside a case.
         </p>
       </header>
 

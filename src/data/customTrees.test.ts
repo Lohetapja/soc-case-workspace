@@ -8,7 +8,9 @@ import {
   createTreeFromCase,
   customTreeToVisualTree,
   duplicateTree,
+  layoutCustomTree,
   loadCustomTrees,
+  outcomeTone,
   parseTreeImport,
   saveCustomTrees,
   treeWarnings,
@@ -96,5 +98,44 @@ describe('custom decision trees', () => {
     expect(visual.start.label).toBe(tree.nodes[0].title)
     expect(visual.evidence.items.length).toBeGreaterThan(0)
     expect(visual.confidenceReminder).toContain('Local-only')
+  })
+
+  it('lays out a case-derived tree top-to-bottom with the root at depth 0', () => {
+    const tree = createTreeFromCase(demoCases[0])
+    const layout = layoutCustomTree(tree)
+
+    expect(layout.nodes).toHaveLength(tree.nodes.length)
+    const root = layout.nodes.find((positioned) => positioned.node.type === 'root')
+    expect(root?.depth).toBe(0)
+    // Every outcome sits strictly below the root.
+    const outcomes = layout.nodes.filter((positioned) => positioned.node.type === 'outcome')
+    expect(outcomes.length).toBeGreaterThan(0)
+    expect(outcomes.every((positioned) => positioned.y > (root?.y ?? 0))).toBe(true)
+    // Structural (non-self) branches become drawable edges.
+    expect(layout.edges.length).toBeGreaterThan(0)
+    expect(layout.width).toBeGreaterThan(0)
+    expect(layout.height).toBeGreaterThan(0)
+  })
+
+  it('preserves node-level nextStep and tags through save/load and import', () => {
+    stubLocalStorage()
+    const base = createBlankTree()
+    const tree = {
+      ...base,
+      nodes: base.nodes.map((node) => ({ ...node, nextStep: 'Escalate to IR', tags: ['triage', 'draft'] })),
+    }
+    saveCustomTrees([tree])
+    const [loaded] = loadCustomTrees()
+    expect(loaded.nodes[0].nextStep).toBe('Escalate to IR')
+    expect(loaded.nodes[0].tags).toEqual(['triage', 'draft'])
+
+    const [imported] = parseTreeImport(buildTreeExport(tree), { existingIds: new Set() })
+    expect(imported.nodes[0].nextStep).toBe('Escalate to IR')
+  })
+
+  it('infers a presentational tone for outcome nodes from the title', () => {
+    expect(outcomeTone('Benign admin activity')).toBe('ok')
+    expect(outcomeTone('Confirmed malicious')).toBe('danger')
+    expect(outcomeTone('Suspicious, needs more evidence')).toBe('warn')
   })
 })

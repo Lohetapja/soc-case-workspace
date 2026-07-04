@@ -27,7 +27,7 @@ export interface ArtifactAtlasEntry {
   nextChecks: string[]
   /** What this artifact alone can establish. */
   canProve: string[]
-  /** What it cannot establish on its own — needs corroboration. */
+  /** What it cannot establish on its own, needs corroboration. */
   cannotProveYet: string[]
   interviewNote: string
   reportWording: string
@@ -36,12 +36,12 @@ export interface ArtifactAtlasEntry {
   relatedQueryHints?: string[]
   mitre?: string[]
   frameworkTags?: string[]
-  /** Learning paths this artifact helps practice — not a certification claim. */
+  /** Learning paths this artifact helps practice, not a certification claim. */
   trainingRelevance?: string[]
 }
 
 export const ARTIFACT_ATLAS_INTRO =
-  'A defensive reference for reading common security artifacts. For each one: where it appears, which fields to inspect, what looks suspicious, what could be benign, and what to check next. It describes how to reason about artifacts — it contains no payloads, commands, or exploit steps.'
+  'A defensive reference for reading common security artifacts. For each one: where it appears, which fields to inspect, what looks suspicious, what could be benign, and what to check next. It describes how to reason about artifacts. It contains no payloads, commands, or exploit steps.'
 
 export const ARTIFACT_CATEGORY_ORDER: ArtifactCategory[] = ['Endpoint', 'Identity', 'Network', 'Vulnerability']
 
@@ -276,7 +276,7 @@ export const artifactAtlas: ArtifactAtlasEntry[] = [
     ],
     nextChecks: ['Search the hash across all hosts', 'Combine with signer and path context', 'Treat a single vendor verdict cautiously'],
     canProve: ['That two files are byte-identical', 'Whether this exact file is known elsewhere'],
-    cannotProveYet: ['That an unknown hash is safe', 'Intent — a hash identifies, it does not explain'],
+    cannotProveYet: ['That an unknown hash is safe', 'Intent: a hash identifies, it does not explain'],
     interviewNote: 'Prefer SHA-256 and prevalence. "Rare" is a lead, not a conviction; explain how you corroborate a hash verdict.',
     reportWording: 'File hash matched multiple reputable threat-intel sources as known-malicious and was present on a single host, consistent with a targeted rather than broad event.',
     confidenceReminder: 'A hash is a precise identifier but a blunt judge of intent. Corroborate reputation.',

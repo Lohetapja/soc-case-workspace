@@ -10,7 +10,7 @@ export function readJSON<T>(key: string, fallback: T): T {
     if (raw === null) return fallback
     return JSON.parse(raw) as T
   } catch {
-    // Unavailable storage or invalid JSON — fall back rather than crash.
+    // Unavailable storage or invalid JSON, fall back rather than crash.
     return fallback
   }
 }

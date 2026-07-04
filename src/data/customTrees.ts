@@ -21,6 +21,10 @@ export interface CustomDecisionNode {
   title: string
   summary?: string
   details?: string
+  /** Recommended next step for this node (shown in the inspector). */
+  nextStep?: string
+  /** Free-form node tags. */
+  tags?: string[]
   evidenceRefs?: string[]
   caseRefs?: string[]
   x?: number
@@ -155,6 +159,8 @@ export function normalizeImportedTree(
       title: cleanText(node.title, 'Untitled node').slice(0, 180) || 'Untitled node',
       summary: cleanText(node.summary) || undefined,
       details: cleanText(node.details) || undefined,
+      nextStep: cleanText(node.nextStep) || undefined,
+      tags: stringArray(node.tags),
       evidenceRefs: stringArray(node.evidenceRefs),
       caseRefs: stringArray(node.caseRefs),
       x: typeof node.x === 'number' ? node.x : undefined,
@@ -560,6 +566,124 @@ export function createTreeFromCase(socCase: SocCase): CustomDecisionTree {
     createdAt: now,
     updatedAt: now,
   }
+}
+
+// ---- Canvas layout (pure, top-to-bottom layered) ----
+
+export const CANVAS_NODE_WIDTH = 190
+export const CANVAS_NODE_HEIGHT = 88
+export const CANVAS_GAP_X = 30
+export const CANVAS_GAP_Y = 74
+
+export interface PositionedNode {
+  node: CustomDecisionNode
+  x: number
+  y: number
+  depth: number
+}
+
+export interface LayoutEdge {
+  branch: CustomDecisionBranch
+  from: PositionedNode
+  to: PositionedNode
+  selfLoop: boolean
+}
+
+export interface TreeLayout {
+  nodes: PositionedNode[]
+  edges: LayoutEdge[]
+  width: number
+  height: number
+}
+
+/**
+ * Compute a top-to-bottom layered layout for a custom tree. Depth comes from the
+ * longest path from a root along non-self branches; disconnected nodes are placed
+ * in a trailing row. Pure and deterministic so it can be unit-tested.
+ */
+export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
+  const nodeById = new Map(tree.nodes.map((node) => [node.id, node]))
+  const structuralBranches = tree.branches.filter(
+    (branch) => branch.fromNodeId !== branch.toNodeId && nodeById.has(branch.fromNodeId) && nodeById.has(branch.toNodeId),
+  )
+
+  const incoming = new Map<string, number>()
+  for (const node of tree.nodes) incoming.set(node.id, 0)
+  for (const branch of structuralBranches) incoming.set(branch.toNodeId, (incoming.get(branch.toNodeId) ?? 0) + 1)
+
+  const roots = tree.nodes.filter((node) => node.type === 'root')
+  const rootIds = (roots.length ? roots : tree.nodes.filter((node) => (incoming.get(node.id) ?? 0) === 0))
+    .map((node) => node.id)
+  const startIds = rootIds.length ? rootIds : tree.nodes.length ? [tree.nodes[0].id] : []
+
+  const depth = new Map<string, number>()
+  for (const id of startIds) depth.set(id, 0)
+  const cap = tree.nodes.length * (structuralBranches.length + 1) + 1
+  for (let i = 0; i < cap; i += 1) {
+    let changed = false
+    for (const branch of structuralBranches) {
+      const fromDepth = depth.get(branch.fromNodeId)
+      if (fromDepth === undefined) continue
+      const nextDepth = fromDepth + 1
+      if ((depth.get(branch.toNodeId) ?? -1) < nextDepth) {
+        depth.set(branch.toNodeId, nextDepth)
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+
+  const maxAssigned = depth.size ? Math.max(...depth.values()) : 0
+  for (const node of tree.nodes) {
+    if (!depth.has(node.id)) depth.set(node.id, maxAssigned + 1)
+  }
+
+  const rows = new Map<number, string[]>()
+  for (const node of tree.nodes) {
+    const d = depth.get(node.id) ?? 0
+    rows.set(d, [...(rows.get(d) ?? []), node.id])
+  }
+
+  const rowStepX = CANVAS_NODE_WIDTH + CANVAS_GAP_X
+  const maxRow = Math.max(1, ...[...rows.values()].map((ids) => ids.length))
+  const width = Math.max(CANVAS_NODE_WIDTH, maxRow * rowStepX - CANVAS_GAP_X)
+
+  const positioned = new Map<string, PositionedNode>()
+  for (const [d, ids] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
+    const rowWidth = ids.length * rowStepX - CANVAS_GAP_X
+    const startX = (width - rowWidth) / 2
+    ids.forEach((id, index) => {
+      const node = nodeById.get(id)!
+      positioned.set(id, {
+        node,
+        depth: d,
+        x: startX + index * rowStepX,
+        y: d * (CANVAS_NODE_HEIGHT + CANVAS_GAP_Y),
+      })
+    })
+  }
+
+  const maxDepth = Math.max(0, ...[...rows.keys()])
+  const height = (maxDepth + 1) * (CANVAS_NODE_HEIGHT + CANVAS_GAP_Y) - CANVAS_GAP_Y
+
+  const edges: LayoutEdge[] = []
+  for (const branch of tree.branches) {
+    const from = positioned.get(branch.fromNodeId)
+    const to = positioned.get(branch.toNodeId)
+    if (!from || !to) continue
+    edges.push({ branch, from, to, selfLoop: branch.fromNodeId === branch.toNodeId })
+  }
+
+  return { nodes: [...positioned.values()], edges, width, height }
+}
+
+/** Presentational tone for an outcome node, inferred from its title. Not stored. */
+export function outcomeTone(title: string): 'ok' | 'warn' | 'danger' | 'neutral' {
+  const text = title.toLowerCase()
+  if (/(benign|clean|no impact|explained|closed|resolved)/.test(text)) return 'ok'
+  if (/(malicious|compromise|confirmed|escalate|critical|breach)/.test(text)) return 'danger'
+  if (/(suspicious|caution|incomplete|possible|review|monitor|needs|likely)/.test(text)) return 'warn'
+  return 'neutral'
 }
 
 // ---- Visual conversion ----

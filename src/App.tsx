@@ -10,8 +10,8 @@ import { useAppearanceSettings } from './hooks/useAppearanceSettings'
 import type { SectionId } from './types'
 
 // The first-visit path (Overview, Sample Cases, Cases, Investigation Visuals) is
-// loaded statically. The remaining sections — including the report/HTML export
-// builders, search index, and settings snapshot logic — load on demand using the
+// loaded statically. The remaining sections, including the report/HTML export
+// builders, search index, and settings snapshot logic, load on demand using the
 // same React.lazy pattern as the Case Graph, keeping the initial bundle small.
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 const AnalystGuidePage = lazy(() => import('./pages/AnalystGuidePage').then((m) => ({ default: m.AnalystGuidePage })))
@@ -26,7 +26,7 @@ const DecisionAtlasPage = lazy(() => import('./pages/DecisionAtlasPage').then((m
 
 /**
  * App shell: header + sidebar + main content. Navigation is simple local state
- * (no router dependency yet — see docs/DECISIONS.md). A shared `activeCaseId`
+ * (no router dependency yet, see docs/DECISIONS.md). A shared `activeCaseId`
  * links the Cases detail workspace and the Case Graph to the same case.
  */
 export default function App() {

@@ -207,7 +207,7 @@ export type LogSourceCategory =
 
 /**
  * A log/data source used (or that should be used) in the investigation. Records
- * what the source can prove and where its visibility ends — demonstrating that an
+ * what the source can prove and where its visibility ends, demonstrating that an
  * analyst understands where evidence comes from and its limits.
  */
 export interface LogSource {
@@ -279,7 +279,7 @@ export type VulnerabilityStatus =
 
 /**
  * A tracked vulnerability (from a scanner-style finding). Local documentation of
- * risk, ownership, remediation, and verification — not a live scanner integration.
+ * risk, ownership, remediation, and verification, not a live scanner integration.
  */
 export interface Vulnerability {
   id: string
@@ -311,12 +311,12 @@ export interface Vulnerability {
 /** Query language for a documented (not executed) investigation query. */
 export type QueryLanguage = 'kql' | 'spl' | 'elastic'
 
-/** Maturity of a documented query. Educational only — never a live detection. */
+/** Maturity of a documented query. Educational only, never a live detection. */
 export type QueryStatus = 'draft' | 'educational_example' | 'validated_sample'
 
 /**
  * A documented, educational investigation query (KQL / Splunk SPL / Elastic).
- * This is NOT executed and is not a production detection — it is a synthetic
+ * This is NOT executed and is not a production detection, it is a synthetic
  * example that records how an analyst would hunt/validate, with reasoning.
  */
 export interface QueryEntry {
@@ -390,7 +390,7 @@ export type LabDisclosureState = 'yes' | 'no' | 'unknown'
 
 /**
  * Classification & closure assessment. All fields are optional so an analyst can
- * fill it in progressively — a case does not have to be closed to classify it.
+ * fill it in progressively, a case does not have to be closed to classify it.
  */
 export interface CaseClosure {
   verdict?: ClassificationVerdict
@@ -419,7 +419,7 @@ export interface LabMetadata {
 
 /**
  * Optional portfolio metadata: which job-market skills a case demonstrates.
- * Simple string arrays by design — not a taxonomy. Mostly used by the bundled
+ * Simple string arrays by design, not a taxonomy. Mostly used by the bundled
  * sample case pack; personal cases can omit it entirely.
  */
 export interface PortfolioMeta {

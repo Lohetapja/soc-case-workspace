@@ -377,7 +377,7 @@ export function ArtifactMap({ socCase, onUpdateCase, onOpenFullCase }: ArtifactM
           ) : (
             <p className="graph-hint">
               Hover or tap an artifact card (or a connection line) to highlight what it
-              relates to — related artifacts stay clear while unrelated ones dim. Tap an
+              relates to, related artifacts stay clear while unrelated ones dim. Tap an
               artifact to lock the selection; clear it with the button above, by tapping
               empty space, or with Escape.
             </p>

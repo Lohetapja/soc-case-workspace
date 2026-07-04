@@ -29,7 +29,7 @@ export function OverviewPage({ onNavigate, onOpenCase }: OverviewPageProps) {
         <h2 className="demo-walkthrough__title">Recommended reviewer path (~60 seconds)</h2>
         <p className="detail-text">
           For recruiters and security reviewers: no setup, account, backend, or case creation
-          required — the sample cases are already loaded.
+          required. The sample cases are already loaded.
         </p>
         <ol className="demo-walkthrough__steps">
           <li>Open Sample Cases and open “Phishing to PowerShell Execution”.</li>
@@ -72,18 +72,18 @@ export function OverviewPage({ onNavigate, onOpenCase }: OverviewPageProps) {
       <section className="card">
         <h2 className="about__title">What this project demonstrates</h2>
         <ul>
-          <li>Investigation structure — alert intake through defensible report</li>
+          <li>Structured SOC investigations from alert to defensible report</li>
           <li>Evidence handling and log-source awareness (what each source can prove)</li>
           <li>KQL / Splunk SPL / Elastic query documentation with false positives</li>
           <li>Timeline building and analyst decision journaling</li>
           <li>MITRE ATT&amp;CK plus NIST CSF / CIS / ISO 27001 mapping with rationale</li>
           <li>Vulnerability tracking and remediation verification</li>
           <li>
-            Decision Atlas — reusable decision paths for common scenarios such as suspicious
+            Decision Atlas: reusable decision paths for common scenarios such as suspicious
             PowerShell, phishing, and password spraying
           </li>
-          <li>Business / stakeholder summaries and report writing</li>
-          <li>Local-first safety boundaries — no backend, no live integrations, synthetic data only</li>
+          <li>Business and stakeholder summaries and report writing</li>
+          <li>Local-first safety boundaries: no backend, no live integrations, synthetic data only</li>
         </ul>
       </section>
 

@@ -59,7 +59,7 @@ export function CreateCaseForm({ onCreate, onCancel }: CreateCaseFormProps) {
         {selectedTemplate && (
           <p className="form__hint">
             {selectedTemplate.description} Prefills starter questions, draft ATT&CK mappings, and an
-            investigation checklist — all editable.
+            investigation checklist, all editable.
           </p>
         )}
       </div>

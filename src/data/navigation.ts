@@ -15,7 +15,7 @@ export interface NavGroup {
 
 /**
  * The workspace sections, grouped for sidebar scanability. Static presentation
- * data only — no case logic lives here. Routes/pages are unchanged; grouping is
+ * data only, no case logic lives here. Routes/pages are unchanged; grouping is
  * purely visual information architecture.
  */
 export const navGroups: NavGroup[] = [

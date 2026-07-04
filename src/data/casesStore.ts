@@ -206,7 +206,7 @@ export interface NewCaseInput {
 /**
  * Build a new case from form input. A blank case starts with empty collections;
  * if a template is chosen, starter analyst questions, draft (low-confidence)
- * MITRE mappings, and an investigation checklist are prefilled — all editable.
+ * MITRE mappings, and an investigation checklist are prefilled, all editable.
  */
 export function createCase(input: NewCaseInput): SocCase {
   const now = new Date().toISOString()
@@ -251,7 +251,7 @@ export function createCase(input: NewCaseInput): SocCase {
         confidence: 'low',
         rationale:
           technique.rationale ??
-          `Possible technique from the "${template.name}" template — validate against evidence.`,
+          `Possible technique from the "${template.name}" template, validate against evidence.`,
         nistCsf: '',
         cisControl: '',
         iso27001: '',

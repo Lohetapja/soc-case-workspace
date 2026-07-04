@@ -54,7 +54,7 @@ export function DecisionJournalPage({ onOpenCase }: DecisionJournalPageProps) {
         <h1 className="page__title">Decision Journal</h1>
         <p className="page__subtitle">
           All analyst questions across your cases, open first ({items.length}{' '}
-          {items.length === 1 ? 'question' : 'questions'}). Read-only — edit inside a case.
+          {items.length === 1 ? 'question' : 'questions'}). Read-only, edit inside a case.
         </p>
       </header>
 

@@ -139,7 +139,7 @@ export function AddMitreMappingForm({ findings, evidence, onAdd, onCancel, initi
           className="form__textarea"
           value={rationale}
           onChange={(event) => setRationale(event.target.value)}
-          placeholder="Why this technique applies — the analyst's reasoning (synthetic data only)."
+          placeholder="Why this technique applies, the analyst's reasoning (synthetic data only)."
         />
       </div>
 

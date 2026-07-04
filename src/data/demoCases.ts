@@ -16,7 +16,7 @@ const suspiciousPowerShell: SocCase = {
   summary:
     'A synthetic finance-themed phishing alert progressed from email delivery to macro execution, Office spawning encoded PowerShell, and a short outbound connection to a TEST-NET host. The analyst confirmed phishing-driven execution, isolated the workstation, mapped the observed behavior to ATT&CK, and escalated because payload execution could not yet be fully ruled out.',
   source: 'edr',
-  sourceDetail: 'EDR — endpoint detection & response',
+  sourceDetail: 'EDR, endpoint detection & response',
   severity: 'high',
   status: 'investigating',
   owner: 'kim.analyst',
@@ -71,7 +71,7 @@ const suspiciousPowerShell: SocCase = {
       type: 'email',
       title: 'Phishing email with macro attachment',
       detail:
-        'Subject "Overdue invoice #4471 — action required". Sender billing@vendor-portal[.]example (spoofed display name). Attachment: Invoice_4471.docm (macro-enabled).',
+        'Subject "Overdue invoice #4471, action required". Sender billing@vendor-portal[.]example (spoofed display name). Attachment: Invoice_4471.docm (macro-enabled).',
       source: 'Email gateway quarantine log',
       observedAt: '2026-06-18T09:12:00Z',
       analystNote: 'Finance-themed lure; attachment is a macro-enabled Word document.',
@@ -362,13 +362,13 @@ const impossibleTravel: SocCase = {
       id: 'c2-ent-ip-1',
       type: 'ip_address',
       value: '198.51.100.23',
-      role: 'First sign-in IP — Tallinn, EE (synthetic TEST-NET-2)',
+      role: 'First sign-in IP, Tallinn, EE (synthetic TEST-NET-2)',
     },
     {
       id: 'c2-ent-ip-2',
       type: 'ip_address',
       value: '203.0.113.140',
-      role: 'Second sign-in IP — Frankfurt, DE (corporate VPN egress, synthetic)',
+      role: 'Second sign-in IP, Frankfurt, DE (corporate VPN egress, synthetic)',
     },
   ],
   evidence: [
@@ -391,7 +391,7 @@ const impossibleTravel: SocCase = {
         'Sign-in from 203.0.113.140, geo Frankfurt DE, 17 minutes after the Tallinn sign-in; risk detection "impossible travel"; MFA satisfied.',
       source: 'Identity provider risk detections',
       observedAt: '2026-06-19T08:19:00Z',
-      analystNote: 'Geo distance versus elapsed time is physically implausible — needs explanation.',
+      analystNote: 'Geo distance versus elapsed time is physically implausible, needs explanation.',
       relatedEntityIds: ['c2-ent-user', 'c2-ent-ip-2'],
     },
     {
@@ -401,7 +401,7 @@ const impossibleTravel: SocCase = {
       detail: '203.0.113.140 falls within the documented corporate VPN egress range (Frankfurt POP).',
       source: 'Network team VPN egress inventory',
       observedAt: '2026-06-19T08:55:00Z',
-      analystNote: 'Explains the apparent geo jump — VPN egress, not attacker travel.',
+      analystNote: 'Explains the apparent geo jump, VPN egress, not attacker travel.',
       relatedEntityIds: ['c2-ent-ip-2'],
     },
     {
@@ -493,7 +493,7 @@ const impossibleTravel: SocCase = {
       id: 'c2-q-1',
       question: 'Is 203.0.113.140 a known corporate VPN egress IP?',
       status: 'answered',
-      answer: 'Yes — it is within the documented Frankfurt VPN egress range.',
+      answer: 'Yes, it is within the documented Frankfurt VPN egress range.',
       rationale: 'Confirmed against the network team VPN egress inventory.',
       createdAt: '2026-06-19T08:30:00Z',
       answeredAt: '2026-06-19T08:55:00Z',
@@ -502,7 +502,7 @@ const impossibleTravel: SocCase = {
       id: 'c2-q-2',
       question: 'Did MFA legitimately succeed on both sign-ins?',
       status: 'answered',
-      answer: 'Yes — both used the registered authenticator with number matching.',
+      answer: 'Yes, both used the registered authenticator with number matching.',
       rationale: 'Authentication-detail logs show no fatigue/bombing pattern.',
       createdAt: '2026-06-19T08:32:00Z',
       answeredAt: '2026-06-19T08:45:00Z',
@@ -511,7 +511,7 @@ const impossibleTravel: SocCase = {
       id: 'c2-q-3',
       question: 'Was there any anomalous activity after the flagged sign-in?',
       status: 'answered',
-      answer: 'No — no mailbox rules, mass downloads, or role changes.',
+      answer: 'No, no mailbox rules, mass downloads, or role changes.',
       rationale: 'Audit logs reviewed for the following 24h.',
       createdAt: '2026-06-19T08:35:00Z',
       answeredAt: '2026-06-19T09:30:00Z',
@@ -615,7 +615,7 @@ const malwareEdrAlert: SocCase = {
   summary:
     'A synthetic EDR alert flagged a masqueraded executable on a developer workstation. The analyst confirmed user execution from Downloads, registry Run-key persistence, and outbound beaconing to TEST-NET infrastructure, then isolated and reimaged the host. A fleet-wide hunt found no additional affected endpoints, supporting true-positive closure with limited impact.',
   source: 'edr',
-  sourceDetail: 'EDR — endpoint detection & response',
+  sourceDetail: 'EDR, endpoint detection & response',
   severity: 'high',
   status: 'closed',
   owner: 'okafor.analyst',
@@ -688,7 +688,7 @@ const malwareEdrAlert: SocCase = {
         'explorer.exe -> svchost-update.exe (PID 7820) executed from C:\\Users\\samir.haddad\\Downloads\\.',
       source: 'EDR process telemetry',
       observedAt: '2026-06-20T13:40:10Z',
-      analystNote: 'Executed from a user Downloads folder, not a system path — inconsistent with a real svchost.',
+      analystNote: 'Executed from a user Downloads folder, not a system path, inconsistent with a real svchost.',
       relatedEntityIds: ['c3-ent-host', 'c3-ent-proc'],
     },
     {
@@ -807,7 +807,7 @@ const malwareEdrAlert: SocCase = {
       id: 'c3-q-1',
       question: 'Is the file hash known-malicious in threat intel?',
       status: 'answered',
-      answer: 'Yes — the hash matches a known commodity trojan family (synthetic).',
+      answer: 'Yes, the hash matches a known commodity trojan family (synthetic).',
       rationale: 'EDR verdict plus internal threat-intel match.',
       createdAt: '2026-06-20T13:50:00Z',
       answeredAt: '2026-06-20T14:00:00Z',
@@ -816,7 +816,7 @@ const malwareEdrAlert: SocCase = {
       id: 'c3-q-2',
       question: 'Did the malware execute and persist?',
       status: 'answered',
-      answer: 'Yes — it executed and created a registry Run key before being quarantined.',
+      answer: 'Yes, it executed and created a registry Run key before being quarantined.',
       rationale: 'Process telemetry and the Run-key evidence confirm execution and persistence.',
       createdAt: '2026-06-20T13:52:00Z',
       answeredAt: '2026-06-20T14:02:00Z',
@@ -1578,10 +1578,10 @@ const internetFacingVuln: SocCase = {
       type: 'other',
       title: 'Scanner result: critical RCE on web-edge-01',
       detail:
-        'Authenticated scan reported CVE-2026-00000 (synthetic) — unauthenticated RCE, CVSS 9.8 — on the edge portal service listening on 443/tcp. The plugin marks the host as internet-reachable.',
+        'Authenticated scan reported CVE-2026-00000 (synthetic): an unauthenticated RCE, CVSS 9.8, on the edge portal service listening on 443/tcp. The plugin marks the host as internet-reachable.',
       source: 'Vulnerability scanner (synthetic)',
       observedAt: '2026-06-25T02:10:00Z',
-      analystNote: 'Critical severity plus internet exposure — prioritize.',
+      analystNote: 'Critical severity plus internet exposure, prioritize.',
     },
     {
       id: 'c6-ev-asset',
@@ -1608,7 +1608,7 @@ const internetFacingVuln: SocCase = {
     { id: 'c6-tl-4', timestamp: '2026-06-26T09:00:00Z', title: 'Patch applied and re-scan clean', description: 'Vendor patch deployed to web-edge-01; the follow-up authenticated scan no longer reports the vulnerability.', phase: 'containment', relatedEvidenceIds: ['c6-ev-scan'] },
   ],
   analystQuestions: [
-    { id: 'c6-q-1', question: 'Is the vulnerable service actually reachable and exploitable from the internet?', status: 'answered', answer: 'Yes — reachable on 443 from any source, with no compensating WAF at detection time.', rationale: 'Firewall export and asset record confirm public exposure.', createdAt: '2026-06-25T02:40:00Z', answeredAt: '2026-06-25T03:05:00Z' },
+    { id: 'c6-q-1', question: 'Is the vulnerable service actually reachable and exploitable from the internet?', status: 'answered', answer: 'Yes, reachable on 443 from any source, with no compensating WAF at detection time.', rationale: 'Firewall export and asset record confirm public exposure.', createdAt: '2026-06-25T02:40:00Z', answeredAt: '2026-06-25T03:05:00Z' },
     { id: 'c6-q-2', question: 'Is there any evidence the vulnerability was exploited before patching?', status: 'open', createdAt: '2026-06-25T03:10:00Z' },
   ],
   findings: [
@@ -1631,7 +1631,7 @@ const internetFacingVuln: SocCase = {
       severity: 'critical',
       exposure: 'internet_facing',
       businessImpact:
-        'Compromise of the tier-1 customer portal server could allow remote code execution, service disruption, and a foothold into the DMZ — high business and reputational impact.',
+        'Compromise of the tier-1 customer portal server could allow remote code execution, service disruption, and a foothold into the DMZ, high business and reputational impact.',
       remediation:
         'Apply the vendor patch, add a WAF virtual patch as an interim compensating control, and confirm no exploitation occurred.',
       owner: 'Infrastructure team',
@@ -1695,7 +1695,7 @@ const demoCasesBase: SocCase[] = [
 
 /**
  * Documented, educational example queries per case (KQL / Splunk SPL / Elastic).
- * SYNTHETIC and illustrative only — these are never executed and are not
+ * SYNTHETIC and illustrative only, these are never executed and are not
  * production-ready detections. Attached to the base cases below.
  */
 const demoQueriesByCase: Record<string, QueryEntry[]> = {
@@ -1713,7 +1713,7 @@ const demoQueriesByCase: Record<string, QueryEntry[]> = {
         '| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine',
         '| order by Timestamp asc',
       ].join('\n'),
-      goal: 'Find Office/Outlook processes launching a script interpreter — a common macro-execution pattern.',
+      goal: 'Find Office/Outlook processes launching a script interpreter, a common macro-execution pattern.',
       truePositive:
         'An Office app is the parent of powershell.exe/cmd.exe with an encoded or download-style command line on the affected host.',
       falsePositives:
@@ -1739,7 +1739,7 @@ const demoQueriesByCase: Record<string, QueryEntry[]> = {
       goal: 'Splunk/Sysmon equivalent of the Office-spawns-interpreter hunt.',
       truePositive: 'Sysmon process-create events where an Office parent launches PowerShell or cmd.',
       falsePositives:
-        'Same as the KQL version — sanctioned macros and automation. Confirm the command line and code signing.',
+        'Same as the KQL version, sanctioned macros and automation. Confirm the command line and code signing.',
       interpretation:
         'Shows the same behavior would surface in a Splunk/Sysmon pipeline, not just Microsoft Defender.',
       status: 'educational_example',
@@ -1787,7 +1787,7 @@ const demoQueriesByCase: Record<string, QueryEntry[]> = {
       falsePositives:
         'A shared VPN/CGNAT egress IP used by many users; a user fat-fingering the password before success; a device retrying stale/cached credentials; genuine travel. Correlate with the MFA result, device, and known-travel context before escalating.',
       interpretation:
-        'Frames the impossible-travel triage: the pattern is suspicious but VPN, travel, and stale-credential explanations must be ruled out — exactly what the MFA evidence and decision journal address.',
+        'Frames the impossible-travel triage: the pattern is suspicious but VPN, travel, and stale-credential explanations must be ruled out, exactly what the MFA evidence and decision journal address.',
       status: 'educational_example',
       relatedEvidenceIds: ['c2-ev-signin1', 'c2-ev-signin2', 'c2-ev-mfa'],
       relatedFindingIds: ['c2-f-1'],
@@ -1833,7 +1833,7 @@ const demoQueriesByCase: Record<string, QueryEntry[]> = {
       falsePositives:
         'Hash collisions are effectively impossible; benign only if the hash was mis-attributed. Verify against the original detection and threat-intel.',
       interpretation:
-        'Turns a single-host EDR alert into a scoping question — did this run elsewhere? — supporting the reimage/containment decision.',
+        'Turns a single-host EDR alert into a scoping question (did this run elsewhere?) supporting the reimage/containment decision.',
       status: 'educational_example',
       relatedEvidenceIds: ['c3-ev-hash', 'c3-ev-hunt'],
     },
@@ -1915,7 +1915,7 @@ const demoLogSourcesByCase: Record<string, LogSource[]> = {
       name: 'Cloud audit logs (admin actions)',
       category: 'cloud_audit',
       proves: 'Role changes, mailbox search activity, and which admin account performed each action.',
-      limitations: 'Shows what happened, not intent — authorization still needs change-ticket correlation.',
+      limitations: 'Shows what happened, not intent, authorization still needs change-ticket correlation.',
       relatedEvidenceIds: ['c4-ev-role', 'c4-ev-search'],
     },
     {

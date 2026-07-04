@@ -1,6 +1,6 @@
 /**
  * Static skills matrix: how SOC Case Workspace maps to job-market analyst
- * skills. Presentation data only — concise and screenshot-friendly.
+ * skills. Presentation data only, concise and screenshot-friendly.
  */
 
 export interface SkillsMatrixRow {
@@ -49,7 +49,7 @@ export const skillsMatrix: SkillsMatrixRow[] = [
   },
   {
     skill: 'MITRE ATT&CK mapping',
-    whyItMatters: 'Shared vocabulary for attacker behavior — with rationale, not labels.',
+    whyItMatters: 'Shared vocabulary for attacker behavior, with rationale, not labels.',
     whereDemonstrated: 'MITRE ATT&CK mappings with confidence + rationale',
     exampleCase: 'Phishing to PowerShell Execution',
     roles: 'Detection Analyst, SOC Analyst',
@@ -84,14 +84,14 @@ export const skillsMatrix: SkillsMatrixRow[] = [
   },
   {
     skill: 'Remediation verification',
-    whyItMatters: 'A fix is not done until it is verified — reviewers look for this.',
+    whyItMatters: 'A fix is not done until it is verified. Reviewers look for this.',
     whereDemonstrated: 'Recommendation verification fields, vulnerability verification notes',
     exampleCase: 'Internet-Facing Critical Vulnerability',
     roles: 'Technical Security Analyst',
   },
   {
     skill: 'Reusable analyst decision-making',
-    whyItMatters: 'Repeatable reasoning paths — evidence, questions, outcomes, documentation — beat ad-hoc triage.',
+    whyItMatters: 'Repeatable reasoning paths (evidence, questions, outcomes, documentation) beat ad-hoc triage.',
     whereDemonstrated: 'Decision Atlas (defensive trees, custom/lab trees, playbooks)',
     exampleCase: 'Suspicious PowerShell tree',
     roles: 'SOC Analyst, Detection Analyst',

@@ -381,7 +381,7 @@ export function ReadOnlyCasePage({
               const evidence = joinTitles(mapping.relatedEvidenceIds, evidenceTitleById)
               return (
                 <li key={mapping.id}>
-                  <strong>{mapping.techniqueId} — {mapping.techniqueName}</strong>
+                  <strong>{mapping.techniqueId}, {mapping.techniqueName}</strong>
                   <span className="viewer-meta">
                     {mapping.tactic ? `${mapping.tactic} · ` : ''}
                     {confidenceLabels[mapping.confidence]} confidence
@@ -410,7 +410,7 @@ export function ReadOnlyCasePage({
             Query Workbook {sectionCount(socCase.queries!.length)}
           </h2>
           <p className="viewer-section-help">
-            Documented, educational KQL / Splunk SPL / Elastic examples — synthetic, not executed,
+            Documented, educational KQL / Splunk SPL / Elastic examples, synthetic, not executed,
             and not production detections.
           </p>
           <ul className="viewer-list">

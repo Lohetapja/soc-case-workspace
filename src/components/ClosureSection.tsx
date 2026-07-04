@@ -102,7 +102,7 @@ export function ClosureSection({ id, closure, onSave, guidedMode = false }: Clos
                 value={verdict}
                 onChange={(event) => setVerdict(event.target.value as ClassificationVerdict | '')}
               >
-                <option value="">— not set —</option>
+                <option value="">Not set</option>
                 {verdictOptions.map((value) => (
                   <option key={value} value={value}>{verdictLabels[value]}</option>
                 ))}
@@ -116,7 +116,7 @@ export function ClosureSection({ id, closure, onSave, guidedMode = false }: Clos
                 value={status}
                 onChange={(event) => setStatus(event.target.value as ClosureStatus | '')}
               >
-                <option value="">— not set —</option>
+                <option value="">Not set</option>
                 {statusOptions.map((value) => (
                   <option key={value} value={value}>{closureStatusLabels[value]}</option>
                 ))}

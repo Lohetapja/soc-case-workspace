@@ -161,8 +161,8 @@ function affectedEntities(socCase: SocCase): string {
   const head = '## Affected entities'
   if (socCase.affectedEntities.length === 0) return `${head}\n\n_No affected entities have been recorded._`
   const rows = socCase.affectedEntities.map((entity) => {
-    const context = [entity.role, entity.description].filter(Boolean).join(' — ')
-    return `- **${entityTypeLabels[entity.type]}:** \`${entity.value}\`${context ? ` — ${context}` : ''}`
+    const context = [entity.role, entity.description].filter(Boolean).join(', ')
+    return `- **${entityTypeLabels[entity.type]}:** \`${entity.value}\`${context ? `, ${context}` : ''}`
   })
   return `${head}\n\n${rows.join('\n')}`
 }
@@ -194,7 +194,7 @@ function timeline(socCase: SocCase, evidenceTitle: TitleMap): string {
   const rows = sorted.map((event) => {
     const evidence = titlesFor(event.relatedEvidenceIds, evidenceTitle)
     const suffix = evidence.length ? ` _(evidence: ${evidence.join(', ')})_` : ''
-    return `- **${formatDateTime(event.timestamp)}** — **${event.title}**: ${event.description}${suffix}`
+    return `- **${formatDateTime(event.timestamp)}**, **${event.title}**: ${event.description}${suffix}`
   })
   return `${head}\n\n${rows.join('\n')}`
 }
@@ -209,7 +209,7 @@ function decisionJournal(socCase: SocCase): string {
     return a.createdAt.localeCompare(b.createdAt)
   })
   const blocks = ordered.map((question) => {
-    const lines = [`- **${question.question}** — _${questionStatusLabels[question.status]}_`]
+    const lines = [`- **${question.question}**, _${questionStatusLabels[question.status]}_`]
     if (question.answer) lines.push(`  - Answer: ${question.answer}`)
     if (question.rationale) lines.push(`  - Rationale: ${question.rationale}`)
     return lines.join('\n')
@@ -245,7 +245,7 @@ function mitreMapping(socCase: SocCase, findingTitle: TitleMap, evidenceTitle: T
   if (socCase.mitreMappings.length === 0) return `${head}\n\n_No analyst-authored ATT&CK mappings have been recorded._`
   const blocks = socCase.mitreMappings.map((mapping) => {
     const meta = `${mapping.tactic ? `${mapping.tactic} · ` : ''}${confidenceLabels[mapping.confidence]} confidence`
-    const lines = [`### ${mapping.techniqueId} — ${mapping.techniqueName}`, `_${meta}_`]
+    const lines = [`### ${mapping.techniqueId}, ${mapping.techniqueName}`, `_${meta}_`]
     if (mapping.rationale) lines.push('', `**Rationale:** ${mapping.rationale}`)
     else lines.push('', '**Rationale:** _No analyst rationale recorded._')
     const frameworks = [
@@ -268,7 +268,7 @@ function queryAppendix(socCase: SocCase, evidenceTitle: TitleMap, findingTitle: 
   if (queries.length === 0) return null
   const head = '## Query appendix (educational examples)'
   const intro =
-    '_Documented KQL / Splunk SPL / Elastic examples showing how this case would be investigated. Synthetic and educational — not executed, and not production-ready detections._'
+    '_Documented KQL / Splunk SPL / Elastic examples showing how this case would be investigated. Synthetic and educational, not executed, and not production-ready detections._'
   const blocks = queries.map((entry) => {
     const meta = `${queryLanguageLabels[entry.language]} · ${entry.dataSource || 'source not set'} · ${queryStatusLabels[entry.status]}`
     const lines = [`### ${entry.title}`, `_${meta}_`, '', '```', entry.query, '```']

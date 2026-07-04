@@ -62,8 +62,8 @@ export function MitreMappingPage({ onOpenCase }: MitreMappingPageProps) {
         <p className="page__subtitle">
           Analyst-authored ATT&CK mappings across your cases ({items.length}{' '}
           {items.length === 1 ? 'mapping' : 'mappings'}). These are analyst conclusions, not
-          automatic detections — each should explain why a technique applies, what evidence
-          supports it, and how confident the analyst is. Read-only — edit inside a case.
+          automatic detections, each should explain why a technique applies, what evidence
+          supports it, and how confident the analyst is. Read-only, edit inside a case.
         </p>
       </header>
 
@@ -116,7 +116,7 @@ export function MitreMappingPage({ onOpenCase }: MitreMappingPageProps) {
                 <li key={`${mapping.caseId}-${mapping.id}`} className="detail-item">
                   <div className="detail-item__head">
                     <strong>
-                      {mapping.techniqueId} — {mapping.techniqueName}
+                      {mapping.techniqueId}, {mapping.techniqueName}
                     </strong>
                     {mapping.tactic && <span className="chip">{mapping.tactic}</span>}
                     <span className="chip">{confidenceLabels[mapping.confidence]} confidence</span>

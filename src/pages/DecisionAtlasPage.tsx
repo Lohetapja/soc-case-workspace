@@ -20,7 +20,6 @@ import {
   createBlankTree,
   createTreeFromAtlasEntry,
   createTreeFromCase,
-  customTreeToVisualTree,
   duplicateTree,
   loadCustomTrees,
   newBranchId,
@@ -39,6 +38,7 @@ import {
 import { useCases } from '../hooks/useCases'
 import { CopyButton } from '../components/CopyButton'
 import { DecisionTreeVisual } from '../components/DecisionTreeVisual'
+import { CustomTreeCanvas } from '../components/CustomTreeCanvas'
 
 type AtlasTab = 'trees' | 'artifacts' | 'playbooks' | 'custom'
 
@@ -202,9 +202,6 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
                       <span key={role} className="chip chip--skill">{role}</span>
                     ))}
                   </div>
-                  {entry.mitre.length > 0 && (
-                    <p className="sample-card__meta">MITRE: {entry.mitre.join(' | ')}</p>
-                  )}
                   <TrainingRelevance labels={entry.certMapping} />
                   <div className="atlas-card__actions">
                     <button type="button" className="btn btn--sm" onClick={() => setOpenId(entry.id)}>
@@ -262,6 +259,15 @@ function CustomTreesTab({
   const [error, setError] = useState<string | null>(null)
   const [sourceCaseId, setSourceCaseId] = useState(() => cases[0]?.id ?? '')
   const selectedTree = trees.find((tree) => tree.id === selectedId) ?? trees[0] ?? null
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+
+  const selectedNode = selectedTree?.nodes.find((node) => node.id === selectedNodeId) ?? null
+  const visibleTrees = trees.filter((tree) => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return true
+    return [tree.title, tree.description, tree.tags.join(' ')].join(' ').toLowerCase().includes(needle)
+  })
 
   function updateTree(tree: CustomDecisionTree) {
     onChange(trees.map((entry) => (entry.id === tree.id ? updateTreeTimestamp(tree) : entry)))
@@ -270,6 +276,7 @@ function CustomTreesTab({
   function addTree(tree: CustomDecisionTree, feedback: string) {
     onChange([tree, ...trees], feedback)
     onSelect(tree.id)
+    setSelectedNodeId(null)
     setError(null)
   }
 
@@ -296,6 +303,7 @@ function CustomTreesTab({
     const next = trees.filter((entry) => entry.id !== tree.id)
     onChange(next, `Deleted "${tree.title}".`)
     onSelect(next[0]?.id ?? null)
+    setSelectedNodeId(null)
   }
 
   function handleExportTree(tree: CustomDecisionTree) {
@@ -346,91 +354,122 @@ function CustomTreesTab({
     reader.readAsText(file)
   }
 
+  // ---- Node and branch editing (operate on the selected tree) ----
+
+  function patchSelectedTree(patch: Partial<CustomDecisionTree>) {
+    if (selectedTree) updateTree({ ...selectedTree, ...patch })
+  }
+
+  function replaceNode(node: CustomDecisionNode) {
+    if (!selectedTree) return
+    patchSelectedTree({ nodes: selectedTree.nodes.map((entry) => (entry.id === node.id ? node : entry)) })
+  }
+
+  function addChildNode(parentId: string | null) {
+    if (!selectedTree) return
+    const id = newNodeId()
+    const newNode: CustomDecisionNode = { id, type: 'decision', title: 'New decision point', summary: '' }
+    const branches = parentId
+      ? [...selectedTree.branches, { id: newBranchId(), fromNodeId: parentId, toNodeId: id, label: 'Next', meaning: '' }]
+      : selectedTree.branches
+    patchSelectedTree({ nodes: [...selectedTree.nodes, newNode], branches })
+    setSelectedNodeId(id)
+  }
+
+  function deleteNode(nodeId: string) {
+    if (!selectedTree) return
+    const node = selectedTree.nodes.find((entry) => entry.id === nodeId)
+    const ok = window.confirm(`Delete node "${node?.title ?? nodeId}" and any connected branches?`)
+    if (!ok) return
+    patchSelectedTree({
+      nodes: selectedTree.nodes.filter((entry) => entry.id !== nodeId),
+      branches: selectedTree.branches.filter((branch) => branch.fromNodeId !== nodeId && branch.toNodeId !== nodeId),
+    })
+    if (selectedNodeId === nodeId) setSelectedNodeId(null)
+  }
+
+  function addBranchFrom(fromNodeId: string) {
+    if (!selectedTree) return
+    const target = selectedTree.nodes.find((node) => node.id !== fromNodeId) ?? selectedTree.nodes.find((node) => node.id === fromNodeId)
+    patchSelectedTree({
+      branches: [
+        ...selectedTree.branches,
+        { id: newBranchId(), fromNodeId, toNodeId: target?.id ?? fromNodeId, label: 'Yes', meaning: '' },
+      ],
+    })
+  }
+
+  function replaceBranch(branch: CustomDecisionBranch) {
+    if (!selectedTree) return
+    patchSelectedTree({ branches: selectedTree.branches.map((entry) => (entry.id === branch.id ? branch : entry)) })
+  }
+
+  function deleteBranch(branchId: string) {
+    if (!selectedTree) return
+    patchSelectedTree({ branches: selectedTree.branches.filter((entry) => entry.id !== branchId) })
+  }
+
   return (
     <div className="atlas-custom">
       <p className="atlas-safety">{CUSTOM_LAB_SAFETY_TEXT}</p>
       <p className="atlas-safety atlas-safety--plain">
-        Store only synthetic, sanitized, or intentionally private notes you understand are kept in
-        this browser's localStorage. Do not create or share unauthorized offensive procedures.
+        Local decision canvases for authorized learning, private notes, and reasoning templates.
+        Everything stays in this browser's localStorage. Nothing is uploaded, executed, or shared,
+        and no offensive procedures are provided. Store synthetic or sanitized notes only.
       </p>
 
       {message && <p className="action-feedback" role="status">{message}</p>}
       {error && <p className="form__error data-action__error" role="alert">Action failed: {error}</p>}
 
-      <section className="card atlas-custom__actions" aria-label="Custom tree actions">
-        <div>
-          <h2 className="detail-section__title">Custom / Lab Trees</h2>
-          <p className="atlas-card__summary">
-            Local tree library for private reasoning templates. Create blank trees, draft from
-            analysed cases, duplicate safe defensive examples, and import/export JSON backups.
-          </p>
-        </div>
-        <div className="atlas-custom__toolbar">
-          <button type="button" className="btn btn--sm" onClick={handleCreateBlank}>
-            Create new tree
-          </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={handleExportAll}>
-            Export all
-          </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => importRef.current?.click()}>
-            Import library
-          </button>
-          <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={handleImportFile} />
-        </div>
-      </section>
-
-      <section className="card atlas-create-from-case" aria-label="Create tree from case">
-        <div>
-          <h2 className="detail-section__title">Create tree from case</h2>
-          <p className="atlas-card__summary">
-            Creates an editable draft from existing case data. It is generated structure based on
-            case fields, not automatic truth. Analyst must validate before using.
-          </p>
-        </div>
-        <label className="form__label">
-          Case
-          <select
-            value={sourceCaseId}
-            onChange={(event) => setSourceCaseId(event.target.value)}
-            disabled={cases.length === 0}
-          >
-            {cases.map((socCase) => (
-              <option key={socCase.id} value={socCase.id}>
-                {socCase.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="btn btn--sm" onClick={handleCreateFromCase} disabled={cases.length === 0}>
-          Create draft from case
-        </button>
-      </section>
-
-      <div className="atlas-custom__layout">
-        <section className="card atlas-custom__library" aria-label="Custom decision tree library">
-          <div className="detail-section__head">
-            <h2 className="detail-section__title">
-              Local library
-              <span className="detail-section__count">{trees.length}</span>
+      <div className="ctree-workspace">
+        <aside className="card ctree-workspace__panel ctree-library" aria-label="Custom decision tree library">
+          <div className="ctree-panel__head">
+            <h2 className="ctree-panel__title">
+              Library <span className="detail-section__count">{trees.length}</span>
             </h2>
           </div>
+          <div className="ctree-library__actions">
+            <button type="button" className="btn btn--sm" onClick={handleCreateBlank}>New tree</button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => importRef.current?.click()}>Import</button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={handleExportAll}>Export all</button>
+            <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={handleImportFile} />
+          </div>
+          <div className="ctree-fromcase">
+            <label className="form__label ctree-fromcase__label">
+              Draft from case
+              <select value={sourceCaseId} onChange={(event) => setSourceCaseId(event.target.value)} disabled={cases.length === 0}>
+                {cases.map((socCase) => (
+                  <option key={socCase.id} value={socCase.id}>{socCase.title}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={handleCreateFromCase} disabled={cases.length === 0}>
+              Create draft
+            </button>
+          </div>
+          <input
+            type="search"
+            className="form__input ctree-library__search"
+            placeholder="Search trees…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {trees.length === 0 ? (
-            <p className="cases-note">
-              No custom trees yet. Start with a blank investigation template or create a draft from
-              an analysed case.
-            </p>
+            <p className="cases-note">No custom trees yet. Create a blank tree or draft one from a case.</p>
+          ) : visibleTrees.length === 0 ? (
+            <p className="cases-note">No trees match “{query}”.</p>
           ) : (
             <ul className="custom-tree-list">
-              {trees.map((tree) => (
+              {visibleTrees.map((tree) => (
                 <li key={tree.id}>
                   <button
                     type="button"
                     className={`custom-tree-list__item${selectedTree?.id === tree.id ? ' custom-tree-list__item--active' : ''}`}
-                    onClick={() => onSelect(tree.id)}
+                    onClick={() => { onSelect(tree.id); setSelectedNodeId(null) }}
                   >
                     <span className="custom-tree-list__title">{tree.title}</span>
                     <span className="custom-tree-list__meta">
-                      {tree.source === 'case-derived' ? 'Case-derived Decision Tree' : 'Custom Decision Tree'}
+                      {tree.source === 'case-derived' ? 'Case-derived' : 'Custom'} · {tree.nodes.length} nodes
                     </span>
                     {tree.sourceCaseId && caseTitleById.has(tree.sourceCaseId) && (
                       <span className="custom-tree-list__case">From: {caseTitleById.get(tree.sourceCaseId)}</span>
@@ -440,257 +479,235 @@ function CustomTreesTab({
               ))}
             </ul>
           )}
+          {selectedTree && (
+            <div className="ctree-library__entry-actions">
+              <button type="button" className="btn-link" onClick={() => handleDuplicate(selectedTree)}>Duplicate</button>
+              <button type="button" className="btn-link" onClick={() => handleExportTree(selectedTree)}>Export</button>
+              <button type="button" className="btn-link btn-link-danger" onClick={() => handleDelete(selectedTree)}>Delete</button>
+            </div>
+          )}
+        </aside>
+
+        <section className="card ctree-workspace__panel ctree-canvas-panel" aria-label="Decision tree canvas">
+          {selectedTree ? (
+            <>
+              <div className="ctree-panel__head ctree-canvas-panel__head">
+                <div>
+                  <h2 className="ctree-panel__title">{selectedTree.title}</h2>
+                  <p className="ctree-canvas-panel__sub">
+                    {selectedTree.source === 'case-derived' ? 'Draft from case. Review before using.' : 'Local decision canvas.'}
+                  </p>
+                </div>
+                <div className="ctree-canvas-panel__actions">
+                  <button type="button" className="btn btn--sm" onClick={() => addChildNode(selectedNodeId)}>Add node</button>
+                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSelectedNodeId(null)}>Tree settings</button>
+                </div>
+              </div>
+              <CustomTreeCanvas
+                key={selectedTree.id}
+                tree={selectedTree}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={setSelectedNodeId}
+              />
+              <TreeWarnings tree={selectedTree} />
+            </>
+          ) : (
+            <div className="ctree-empty">
+              <h2 className="ctree-panel__title">Visual decision canvas</h2>
+              <p className="cases-note">
+                Create a new tree or draft one from a case to start building. Nodes render here as a
+                top-to-bottom decision tree with connectors and branch labels.
+              </p>
+            </div>
+          )}
         </section>
 
-        {selectedTree ? (
-          <CustomTreeEditor
-            tree={selectedTree}
-            caseTitleById={caseTitleById}
-            onChange={updateTree}
-            onDuplicate={() => handleDuplicate(selectedTree)}
-            onDelete={() => handleDelete(selectedTree)}
-            onExport={() => handleExportTree(selectedTree)}
-          />
-        ) : (
-          <section className="card custom-tree-editor">
-            <h2 className="detail-section__title">Blank investigation template</h2>
-            <p className="cases-note">
-              Create a new tree to begin building your local decision-tree library.
-            </p>
-          </section>
-        )}
+        <aside className="card ctree-workspace__panel ctree-inspector" aria-label="Node inspector">
+          {!selectedTree ? (
+            <p className="cases-note">Select or create a tree to edit it.</p>
+          ) : selectedNode ? (
+            <CustomNodeInspector
+              tree={selectedTree}
+              node={selectedNode}
+              onChangeNode={replaceNode}
+              onDeleteNode={() => deleteNode(selectedNode.id)}
+              onAddChild={() => addChildNode(selectedNode.id)}
+              onAddBranch={() => addBranchFrom(selectedNode.id)}
+              onChangeBranch={replaceBranch}
+              onDeleteBranch={deleteBranch}
+            />
+          ) : (
+            <TreeSettingsPanel tree={selectedTree} caseTitleById={caseTitleById} onPatch={patchSelectedTree} />
+          )}
+        </aside>
       </div>
     </div>
   )
 }
 
-function CustomTreeEditor({
+function TreeWarnings({ tree }: { tree: CustomDecisionTree }) {
+  const warnings = treeWarnings(tree)
+  if (warnings.length === 0) return null
+  return (
+    <div className="custom-tree-warnings" role="status">
+      <strong>Tree warnings</strong>
+      <ul>
+        {warnings.map((warning) => (
+          <li key={warning}>{warning}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TreeSettingsPanel({
   tree,
   caseTitleById,
-  onChange,
-  onDuplicate,
-  onDelete,
-  onExport,
+  onPatch,
 }: {
   tree: CustomDecisionTree
   caseTitleById: Map<string, string>
-  onChange: (tree: CustomDecisionTree) => void
-  onDuplicate: () => void
-  onDelete: () => void
-  onExport: () => void
+  onPatch: (patch: Partial<CustomDecisionTree>) => void
 }) {
-  const warnings = treeWarnings(tree)
-
-  function patchTree(patch: Partial<CustomDecisionTree>) {
-    onChange({ ...tree, ...patch })
-  }
-
-  function replaceNode(node: CustomDecisionNode) {
-    patchTree({ nodes: tree.nodes.map((entry) => (entry.id === node.id ? node : entry)) })
-  }
-
-  function addNode() {
-    patchTree({
-      nodes: [
-        ...tree.nodes,
-        {
-          id: newNodeId(),
-          type: 'decision',
-          title: 'New decision point',
-          summary: '',
-          details: '',
-        },
-      ],
-    })
-  }
-
-  function deleteNode(nodeId: string) {
-    const node = tree.nodes.find((entry) => entry.id === nodeId)
-    const ok = window.confirm(`Delete node "${node?.title ?? nodeId}" and any connected branches?`)
-    if (!ok) return
-    patchTree({
-      nodes: tree.nodes.filter((entry) => entry.id !== nodeId),
-      branches: tree.branches.filter((branch) => branch.fromNodeId !== nodeId && branch.toNodeId !== nodeId),
-    })
-  }
-
-  function replaceBranch(branch: CustomDecisionBranch) {
-    patchTree({ branches: tree.branches.map((entry) => (entry.id === branch.id ? branch : entry)) })
-  }
-
-  function addBranch() {
-    if (tree.nodes.length < 2) return
-    const fromNodeId = tree.nodes.find((node) => node.type === 'root')?.id ?? tree.nodes[0].id
-    const toNodeId = tree.nodes.find((node) => node.id !== fromNodeId)?.id ?? tree.nodes[0].id
-    patchTree({
-      branches: [
-        ...tree.branches,
-        {
-          id: newBranchId(),
-          fromNodeId,
-          toNodeId,
-          label: 'Evidence supports this',
-          meaning: '',
-          conditionNote: '',
-        },
-      ],
-    })
-  }
-
-  function deleteBranch(branchId: string) {
-    const branch = tree.branches.find((entry) => entry.id === branchId)
-    const ok = window.confirm(`Delete branch "${branch?.label ?? branchId}"?`)
-    if (!ok) return
-    patchTree({ branches: tree.branches.filter((entry) => entry.id !== branchId) })
-  }
-
   return (
-    <section className="card custom-tree-editor" aria-label="Custom decision tree editor">
-      <div className="detail-section__head">
-        <div>
-          <h2 className="detail-section__title">Editor</h2>
-          <p className="atlas-card__summary">
-            {tree.source === 'case-derived' ? 'Draft from case — review before using.' : 'Local user-authored decision tree.'}
-          </p>
-        </div>
-        <div className="atlas-custom__toolbar">
-          <button type="button" className="btn btn--secondary btn--sm" onClick={onDuplicate}>
-            Duplicate
-          </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={onExport}>
-            Export selected
-          </button>
-          <button type="button" className="btn btn--danger btn--sm" onClick={onDelete}>
-            Delete
-          </button>
-        </div>
+    <div className="ctree-inspector__body">
+      <div className="ctree-panel__head">
+        <h3 className="ctree-panel__title">Tree settings</h3>
       </div>
-
-      {warnings.length > 0 && (
-        <div className="custom-tree-warnings" role="status">
-          <strong>Tree warnings</strong>
-          <ul>
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="custom-tree-form">
-        <label className="form__label">
-          Title
-          <input className="form__input" value={tree.title} onChange={(event) => patchTree({ title: event.target.value })} />
-        </label>
-        <label className="form__label">
-          Perspective
-          <select
-            value={tree.perspective}
-            onChange={(event) => patchTree({ perspective: event.target.value as CustomTreePerspective })}
-          >
-            {CUSTOM_PERSPECTIVES.map((perspective) => (
-              <option key={perspective} value={perspective}>
-                {CUSTOM_TREE_PERSPECTIVE_LABELS[perspective]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Description
-          <textarea
-            className="form__textarea"
-            rows={3}
-            value={tree.description}
-            onChange={(event) => patchTree({ description: event.target.value })}
-          />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Safety / scope note
-          <textarea
-            className="form__textarea"
-            rows={3}
-            value={tree.safetyScopeNote}
-            onChange={(event) => patchTree({ safetyScopeNote: event.target.value })}
-          />
-        </label>
-        <ArrayField label="Tags" value={tree.tags} onChange={(tags) => patchTree({ tags })} />
-        <ArrayField label="Role alignment" value={tree.roleAlignment} onChange={(roleAlignment) => patchTree({ roleAlignment })} />
-        <ArrayField label="Cert mapping" value={tree.certMapping} onChange={(certMapping) => patchTree({ certMapping })} />
-        <ArrayField label="MITRE mapping" value={tree.mitreMapping} onChange={(mitreMapping) => patchTree({ mitreMapping })} />
-        <label className="form__label custom-tree-form__wide">
-          Report note
-          <textarea
-            className="form__textarea"
-            rows={3}
-            value={tree.reportNote}
-            onChange={(event) => patchTree({ reportNote: event.target.value })}
-          />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Notes
-          <textarea
-            className="form__textarea"
-            rows={4}
-            value={tree.notes}
-            onChange={(event) => patchTree({ notes: event.target.value })}
-          />
-        </label>
-      </div>
-
+      <p className="ctree-inspector__hint">Select a node on the canvas to edit it, or adjust the whole tree here.</p>
+      <label className="form__label">
+        Title
+        <input className="form__input" value={tree.title} onChange={(event) => onPatch({ title: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Perspective
+        <select value={tree.perspective} onChange={(event) => onPatch({ perspective: event.target.value as CustomTreePerspective })}>
+          {CUSTOM_PERSPECTIVES.map((perspective) => (
+            <option key={perspective} value={perspective}>{CUSTOM_TREE_PERSPECTIVE_LABELS[perspective]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="form__label">
+        Description
+        <textarea className="form__textarea" rows={3} value={tree.description} onChange={(event) => onPatch({ description: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Safety / scope note
+        <textarea className="form__textarea" rows={3} value={tree.safetyScopeNote} onChange={(event) => onPatch({ safetyScopeNote: event.target.value })} />
+      </label>
+      <ArrayField label="Tags" value={tree.tags} onChange={(tags) => onPatch({ tags })} />
+      <ArrayField label="Role alignment" value={tree.roleAlignment} onChange={(roleAlignment) => onPatch({ roleAlignment })} />
+      <ArrayField label="MITRE mapping" value={tree.mitreMapping} onChange={(mitreMapping) => onPatch({ mitreMapping })} />
+      <label className="form__label">
+        Report note
+        <textarea className="form__textarea" rows={3} value={tree.reportNote} onChange={(event) => onPatch({ reportNote: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Notes
+        <textarea className="form__textarea" rows={3} value={tree.notes} onChange={(event) => onPatch({ notes: event.target.value })} />
+      </label>
       {tree.sourceCaseId && caseTitleById.has(tree.sourceCaseId) && (
         <p className="cases-note">Related case: {caseTitleById.get(tree.sourceCaseId)}</p>
       )}
+    </div>
+  )
+}
 
-      <section className="custom-tree-editor__section">
-        <div className="detail-section__head">
-          <h3 className="quality-group__title">Nodes</h3>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={addNode}>
-            Add node
-          </button>
-        </div>
-        <div className="custom-tree-items">
-          {tree.nodes.map((node) => (
-            <NodeEditor
-              key={node.id}
-              node={node}
-              onChange={replaceNode}
-              onDelete={() => deleteNode(node.id)}
-            />
+function CustomNodeInspector({
+  tree,
+  node,
+  onChangeNode,
+  onDeleteNode,
+  onAddChild,
+  onAddBranch,
+  onChangeBranch,
+  onDeleteBranch,
+}: {
+  tree: CustomDecisionTree
+  node: CustomDecisionNode
+  onChangeNode: (node: CustomDecisionNode) => void
+  onDeleteNode: () => void
+  onAddChild: () => void
+  onAddBranch: () => void
+  onChangeBranch: (branch: CustomDecisionBranch) => void
+  onDeleteBranch: (branchId: string) => void
+}) {
+  const outgoing = tree.branches.filter((branch) => branch.fromNodeId === node.id)
+  return (
+    <div className="ctree-inspector__body">
+      <div className="ctree-panel__head">
+        <h3 className="ctree-panel__title">Node</h3>
+        <span className={`ctree-inspector__type-chip ctree-node--${node.type}`}>{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
+      </div>
+      <label className="form__label">
+        Type
+        <select value={node.type} onChange={(event) => onChangeNode({ ...node, type: event.target.value as CustomNodeType })}>
+          {CUSTOM_NODE_TYPES.map((type) => (
+            <option key={type} value={type}>{CUSTOM_NODE_TYPE_LABELS[type]}</option>
           ))}
-        </div>
-      </section>
+        </select>
+      </label>
+      <label className="form__label">
+        Title
+        <input className="form__input" value={node.title} onChange={(event) => onChangeNode({ ...node, title: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Summary
+        <textarea className="form__textarea" rows={2} value={node.summary ?? ''} onChange={(event) => onChangeNode({ ...node, summary: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Details / notes
+        <textarea className="form__textarea" rows={3} value={node.details ?? ''} onChange={(event) => onChangeNode({ ...node, details: event.target.value })} />
+      </label>
+      <label className="form__label">
+        Next step
+        <input className="form__input" value={node.nextStep ?? ''} onChange={(event) => onChangeNode({ ...node, nextStep: event.target.value })} />
+      </label>
+      <ArrayField label="Tags" value={node.tags ?? []} onChange={(tags) => onChangeNode({ ...node, tags })} />
 
-      <section className="custom-tree-editor__section">
-        <div className="detail-section__head">
-          <h3 className="quality-group__title">Branches</h3>
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={addBranch}
-            disabled={tree.nodes.length < 2}
-          >
+      <div className="ctree-inspector__section">
+        <div className="ctree-panel__head">
+          <h4 className="ctree-inspector__subtitle">Branches from this node</h4>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onAddBranch} disabled={tree.nodes.length < 2}>
             Add branch
           </button>
         </div>
-        {tree.nodes.length < 2 && <p className="cases-note">Add at least two nodes before creating a branch.</p>}
-        <div className="custom-tree-items">
-          {tree.branches.map((branch) => (
-            <BranchEditor
-              key={branch.id}
-              branch={branch}
-              nodes={tree.nodes}
-              onChange={replaceBranch}
-              onDelete={() => deleteBranch(branch.id)}
-            />
-          ))}
-        </div>
-      </section>
+        {outgoing.length === 0 ? (
+          <p className="cases-note">No outgoing branches yet.</p>
+        ) : (
+          <ul className="ctree-branch-list">
+            {outgoing.map((branch) => (
+              <li key={branch.id} className="ctree-branch-row">
+                <input
+                  className="form__input"
+                  value={branch.label}
+                  onChange={(event) => onChangeBranch({ ...branch, label: event.target.value })}
+                  placeholder="Label (Yes / No / Unknown)"
+                  aria-label="Branch label"
+                />
+                <select
+                  value={branch.toNodeId}
+                  onChange={(event) => onChangeBranch({ ...branch, toNodeId: event.target.value })}
+                  aria-label="Branch target node"
+                >
+                  {tree.nodes.map((target) => (
+                    <option key={target.id} value={target.id}>{target.title || target.id}</option>
+                  ))}
+                </select>
+                <button type="button" className="btn-link btn-link-danger" onClick={() => onDeleteBranch(branch.id)}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-      <section className="custom-tree-editor__section">
-        <h3 className="quality-group__title">Visual decision path</h3>
-        <DecisionTreeVisual tree={customTreeToVisualTree(tree)} />
-      </section>
-    </section>
+      <div className="ctree-inspector__actions">
+        <button type="button" className="btn btn--sm" onClick={onAddChild}>Add child node</button>
+        <button type="button" className="btn btn--danger btn--sm" onClick={onDeleteNode}>Delete node</button>
+      </div>
+    </div>
   )
 }
 
@@ -713,132 +730,6 @@ function ArrayField({
         placeholder="Comma-separated"
       />
     </label>
-  )
-}
-
-function NodeEditor({
-  node,
-  onChange,
-  onDelete,
-}: {
-  node: CustomDecisionNode
-  onChange: (node: CustomDecisionNode) => void
-  onDelete: () => void
-}) {
-  return (
-    <article className="custom-tree-item">
-      <div className="custom-tree-item__head">
-        <strong>{node.title || 'Untitled node'}</strong>
-        <button type="button" className="btn-link" onClick={onDelete}>
-          Delete node
-        </button>
-      </div>
-      <div className="custom-tree-form custom-tree-form--compact">
-        <label className="form__label">
-          Type
-          <select value={node.type} onChange={(event) => onChange({ ...node, type: event.target.value as CustomNodeType })}>
-            {CUSTOM_NODE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {CUSTOM_NODE_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form__label">
-          Title
-          <input className="form__input" value={node.title} onChange={(event) => onChange({ ...node, title: event.target.value })} />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Summary
-          <textarea
-            className="form__textarea"
-            rows={2}
-            value={node.summary ?? ''}
-            onChange={(event) => onChange({ ...node, summary: event.target.value })}
-          />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Details
-          <textarea
-            className="form__textarea"
-            rows={3}
-            value={node.details ?? ''}
-            onChange={(event) => onChange({ ...node, details: event.target.value })}
-          />
-        </label>
-      </div>
-    </article>
-  )
-}
-
-function BranchEditor({
-  branch,
-  nodes,
-  onChange,
-  onDelete,
-}: {
-  branch: CustomDecisionBranch
-  nodes: CustomDecisionNode[]
-  onChange: (branch: CustomDecisionBranch) => void
-  onDelete: () => void
-}) {
-  return (
-    <article className="custom-tree-item">
-      <div className="custom-tree-item__head">
-        <strong>{branch.label || 'Untitled branch'}</strong>
-        <button type="button" className="btn-link" onClick={onDelete}>
-          Delete branch
-        </button>
-      </div>
-      <div className="custom-tree-form custom-tree-form--compact">
-        <label className="form__label">
-          From node
-          <select value={branch.fromNodeId} onChange={(event) => onChange({ ...branch, fromNodeId: event.target.value })}>
-            {nodes.map((node) => (
-              <option key={node.id} value={node.id}>
-                {node.title || node.id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form__label">
-          To node
-          <select value={branch.toNodeId} onChange={(event) => onChange({ ...branch, toNodeId: event.target.value })}>
-            {nodes.map((node) => (
-              <option key={node.id} value={node.id}>
-                {node.title || node.id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form__label">
-          Label
-          <input
-            className="form__input"
-            value={branch.label}
-            onChange={(event) => onChange({ ...branch, label: event.target.value })}
-          />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Meaning
-          <textarea
-            className="form__textarea"
-            rows={2}
-            value={branch.meaning ?? ''}
-            onChange={(event) => onChange({ ...branch, meaning: event.target.value })}
-          />
-        </label>
-        <label className="form__label custom-tree-form__wide">
-          Condition note
-          <textarea
-            className="form__textarea"
-            rows={2}
-            value={branch.conditionNote ?? ''}
-            onChange={(event) => onChange({ ...branch, conditionNote: event.target.value })}
-          />
-        </label>
-      </div>
-    </article>
   )
 }
 
@@ -1016,7 +907,7 @@ function AtlasDetail({
 
       <section className="card detail-section">
         <h2 className="detail-section__title">MITRE, framework, and training relevance</h2>
-        <p className="detail-item__meta">MITRE: {entry.mitre.join(' | ') || '—'}</p>
+        <p className="detail-item__meta">MITRE: {entry.mitre.join(' | ') || 'Not mapped'}</p>
         {entry.frameworkTags && <p className="detail-item__meta">Frameworks: {entry.frameworkTags.join(' | ')}</p>}
         <TrainingRelevance labels={entry.certMapping} />
       </section>
@@ -1050,7 +941,7 @@ function AtlasDetail({
 
 /**
  * Compact "Training relevance" chips. These show which learning paths or
- * certifications a scenario helps practice — not a claim of certification
+ * certifications a scenario helps practice, not a claim of certification
  * coverage. Rendered as small chips with a helper tooltip.
  */
 function TrainingRelevance({ labels }: { labels: string[] }) {

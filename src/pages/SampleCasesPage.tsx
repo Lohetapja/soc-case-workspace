@@ -34,7 +34,7 @@ export function SampleCasesPage({ onOpenCase }: SampleCasesPageProps) {
     const result = addSampleCase(sample)
     setMessage(
       result === 'added'
-        ? `Added "${name}" to your workspace — open it below.`
+        ? `Added "${name}" to your workspace, open it below.`
         : `"${name}" is already in your workspace.`,
     )
   }
@@ -71,7 +71,7 @@ export function SampleCasesPage({ onOpenCase }: SampleCasesPageProps) {
             `Questions ${sample.analystQuestions.length}`,
             `Findings ${sample.findings.length}`,
             `ATT&CK ${sample.mitreMappings.length}`,
-            sample.closure?.verdict ? 'Closure ✓' : 'Closure —',
+            sample.closure?.verdict ? 'Closure ✓' : 'Closure pending',
           ]
           return (
             <article key={entry.caseId} className="sample-card">

@@ -43,7 +43,7 @@ function OptionGroup<T extends string>({ label, name, value, options, onChange, 
   )
 }
 
-/** The "Appearance" card for Settings — browser-local display preferences only. */
+/** The "Appearance" card for Settings, browser-local display preferences only. */
 export function AppearanceSettingsCard({ settings, update, reset }: UseAppearanceSettings) {
   return (
     <section className="card appearance-card" aria-labelledby="appearance-title">

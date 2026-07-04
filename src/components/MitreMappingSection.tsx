@@ -95,7 +95,7 @@ export function MitreMappingSection({
               <li key={mapping.id} className="detail-item">
                 <div className="detail-item__head">
                   <strong>
-                    {mapping.techniqueId} — {mapping.techniqueName}
+                    {mapping.techniqueId}, {mapping.techniqueName}
                   </strong>
                   <CopyButton value={mapping.techniqueId} label="Copy technique ID" />
                   {mapping.tactic && <span className="chip">{mapping.tactic}</span>}

@@ -3,7 +3,7 @@
  * for a common SOC case type: what evidence to collect, starter analyst
  * questions, expected timeline checkpoints, possible ATT&CK techniques, findings
  * to validate, and closure considerations. Synthetic and fully editable once a
- * case is created — they are a starting point, not a prescription.
+ * case is created, they are a starting point, not a prescription.
  */
 
 export interface TemplateQuestion {

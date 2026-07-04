@@ -12,7 +12,7 @@ import {
  * Transforms a single SocCase into a structured, investigation-flow "Artifact
  * Map": artifacts grouped into lanes (Identity → Delivery → Execution → Network
  * → Detection → Response) with relationships between them. Pure function,
- * read-only, synthetic data only — a companion to the free-form Case Graph.
+ * read-only, synthetic data only, a companion to the free-form Case Graph.
  */
 
 export type ArtifactLane =
@@ -225,7 +225,7 @@ export function buildArtifactMap(socCase: SocCase): ArtifactMapData {
       id: detectionId,
       lane: 'detection',
       type: 'detection',
-      title: alertEvent ? alertEvent.title : `Alert — ${sourceLabels[socCase.source]}`,
+      title: alertEvent ? alertEvent.title : `Alert, ${sourceLabels[socCase.source]}`,
       description: alertEvent ? alertEvent.description : socCase.summary,
       timestamp: alertEvent?.timestamp,
       relatedEvidenceIds: alertEvent?.relatedEvidenceIds,

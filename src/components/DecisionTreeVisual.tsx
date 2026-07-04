@@ -3,7 +3,7 @@ import type { AtlasVisualNode, AtlasVisualTree } from '../data/decisionAtlas'
 /**
  * Visual decision path for a defensive decision tree: a vertical main path
  * (start → evidence → questions with branch cards → outcomes → confidence
- * reminder). Pure React + CSS — no graph library, no editing, static data only.
+ * reminder). Pure React + CSS, no graph library, no editing, static data only.
  * Branch semantics are conveyed by text labels, never color alone.
  */
 

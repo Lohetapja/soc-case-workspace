@@ -19,7 +19,7 @@ interface QueryWorkbookSectionProps {
 
 /**
  * Query Workbook: documented, educational KQL / Splunk SPL / Elastic queries that
- * show how the case was investigated. These are examples with reasoning — they are
+ * show how the case was investigated. These are examples with reasoning, they are
  * never executed and are not production detections.
  */
 export function QueryWorkbookSection({
@@ -61,7 +61,7 @@ export function QueryWorkbookSection({
 
       <p className="detail-section__help">
         Documented, educational KQL / Splunk SPL / Elastic examples showing how this case would be
-        investigated. Synthetic only — these are not executed and are not production detections.
+        investigated. Synthetic only, these are not executed and are not production detections.
       </p>
 
       {guidedMode && (
@@ -86,7 +86,7 @@ export function QueryWorkbookSection({
       {queries.length === 0 ? (
         <p className="detail-empty">
           No queries yet. Add a KQL, Splunk SPL, or Elastic example that shows how you would hunt or
-          validate this case — with what it looks for and its false positives.
+          validate this case, with what it looks for and its false positives.
         </p>
       ) : (
         <ul className="detail-list query-list">

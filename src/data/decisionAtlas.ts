@@ -6,7 +6,7 @@
  * SAFETY BOUNDARY: entries are defender-centered. "Adversary View" entries
  * describe behavior patterns only so defenders can recognize telemetry and make
  * response decisions. No payloads, commands, tooling instructions, or offensive
- * procedures are included, ever. Static seeded data — no user authoring in v1.
+ * procedures are included, ever. Static seeded data, no user authoring in v1.
  */
 
 export type AtlasKind = 'tree' | 'playbook'
@@ -57,7 +57,7 @@ export interface AtlasVisualNode {
 /**
  * Static, linear-main-path visual representation of a defensive decision tree:
  * start → evidence-first → question nodes with branches → outcome cards.
- * Deliberately not a recursive graph — a readable summary of the same logic
+ * Deliberately not a recursive graph, a readable summary of the same logic
  * documented in the entry's detail sections.
  */
 export interface AtlasVisualTree {
@@ -122,7 +122,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     summary:
       'Decide whether PowerShell activity is benign administration, suspicious activity, or likely malicious execution.',
     scenario:
-      'An alert or hunt surfaces PowerShell activity on an endpoint. You must classify it using parent process, command context, user context, and follow-on activity — without treating every script as an incident.',
+      'An alert or hunt surfaces PowerShell activity on an endpoint. You must classify it using parent process, command context, user context, and follow-on activity, without treating every script as an incident.',
     roleAlignment: ['SOC Analyst', 'Detection Analyst', 'Junior Incident Response', 'Technical Security Analyst'],
     skillLevel: 'beginner',
     certMapping: ['Security+', 'BTL1', 'CySA+', 'SC-200'],
@@ -164,7 +164,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     ],
     outcomes: [
       { outcome: 'Benign admin activity', meaning: 'Expected user, expected parent, readable command, sanctioned task.', recommendedNextAction: 'Document the benign explanation and close.', reportLanguage: 'PowerShell activity was consistent with sanctioned administration; no malicious indicators were found.' },
-      { outcome: 'Suspicious — needs more evidence', meaning: 'Some risk factors present but no confirming follow-on activity.', recommendedNextAction: 'Collect script-block logs, network and file evidence; keep the case open.', reportLanguage: 'Activity is suspicious but not confirmed; the following evidence gaps remain.' },
+      { outcome: 'Suspicious, needs more evidence', meaning: 'Some risk factors present but no confirming follow-on activity.', recommendedNextAction: 'Collect script-block logs, network and file evidence; keep the case open.', reportLanguage: 'Activity is suspicious but not confirmed; the following evidence gaps remain.' },
       { outcome: 'Likely malicious execution', meaning: 'High-risk parent, obfuscation, or network/file follow-on supports malicious intent.', recommendedNextAction: 'Contain the host, preserve evidence, and escalate.', reportLanguage: 'Evidence supports likely malicious script execution; containment was initiated.' },
       { outcome: 'Confirmed malicious', meaning: 'Multiple independent evidence points (delivery, execution, persistence, or C2) align.', recommendedNextAction: 'Full IR workflow: scope, eradicate, verify, report.', reportLanguage: 'Malicious execution was confirmed by multiple corroborating evidence sources.' },
     ],
@@ -185,7 +185,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     visualTree: {
       start: {
         label: 'Suspicious PowerShell alert',
-        summary: 'Classify script activity using context and follow-on evidence — not the alert alone.',
+        summary: 'Classify script activity using context and follow-on evidence, not the alert alone.',
       },
       evidence: {
         title: 'Collect first evidence',
@@ -210,7 +210,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
           evidenceToCheck: ['Parent process', 'User account', 'Device role'],
           branches: [
             { label: 'Expected admin / tooling', meaning: 'Continue checking behavior.' },
-            { label: 'Office / browser / user app', meaning: 'Higher suspicion — continue with priority.' },
+            { label: 'Office / browser / user app', meaning: 'Higher suspicion, continue with priority.' },
             { label: 'Unknown', meaning: 'Collect more process evidence.' },
           ],
         },
@@ -221,7 +221,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
           description: 'Obfuscation is rarely needed for legitimate administration.',
           evidenceToCheck: ['Command line', 'Script-block logs'],
           branches: [
-            { label: 'Yes', meaning: 'Suspicious — inspect safely and correlate with behavior.' },
+            { label: 'Yes', meaning: 'Suspicious, inspect safely and correlate with behavior.' },
             { label: 'No', meaning: 'Continue with parent / behavior / context checks.' },
             { label: 'Unknown', meaning: 'Collect full command line and script-block logs.' },
           ],
@@ -246,7 +246,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
           evidenceToCheck: ['File writes', 'Autoruns / scheduled tasks', 'Registry changes'],
           branches: [
             { label: 'Yes', meaning: 'Check file path, signature, hash, and the persistence mechanism.' },
-            { label: 'No', meaning: 'Lower confidence — check whether execution was blocked.' },
+            { label: 'No', meaning: 'Lower confidence, check whether execution was blocked.' },
             { label: 'Unknown', meaning: 'Collect file and persistence telemetry.' },
           ],
         },
@@ -260,7 +260,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
         {
           id: 'ps-out-suspicious',
           type: 'outcome',
-          title: 'Suspicious — needs more evidence',
+          title: 'Suspicious, needs more evidence',
           description: 'Risk factors present without confirming follow-on activity.',
           nextAction: 'Keep the case open with named evidence gaps.',
         },
@@ -291,7 +291,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     summary:
       'Decide whether a suspicious email was only delivered, clicked, credential-harvesting related, or led to endpoint execution.',
     scenario:
-      'A user or gateway flags a suspicious email. You must determine how far the interaction went — delivery, click, credential entry, or execution — and whether other users are affected.',
+      'A user or gateway flags a suspicious email. You must determine how far the interaction went (delivery, click, credential entry, or execution) and whether other users are affected.',
     roleAlignment: ['SOC Analyst', 'Security Operations Analyst', 'Junior Incident Response'],
     skillLevel: 'beginner',
     certMapping: ['Security+', 'BTL1', 'CySA+'],
@@ -403,7 +403,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
           branches: [
             { label: 'Endpoint execution', meaning: 'Investigate process tree / file / network activity.' },
             { label: 'Suspicious sign-in', meaning: 'Investigate identity compromise.' },
-            { label: 'No evidence', meaning: 'Document attempted phishing — blocked or no confirmed impact.' },
+            { label: 'No evidence', meaning: 'Document attempted phishing, blocked or no confirmed impact.' },
           ],
         },
         {
@@ -475,7 +475,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     evidenceNeeded: [
       { name: 'Entra ID sign-in logs', whyItMatters: 'The primary record of failures, successes, and context.', exampleSource: 'SigninLogs' },
       { name: 'Failed login counts per user and source', whyItMatters: 'Spray pattern = few passwords across many users.', exampleSource: 'Sign-in log aggregation' },
-      { name: 'Success after failures', whyItMatters: 'The single most important pivot — a landed attempt.', exampleSource: 'Sign-in logs' },
+      { name: 'Success after failures', whyItMatters: 'The single most important pivot, a landed attempt.', exampleSource: 'Sign-in logs' },
       { name: 'Source IP / ASN / country', whyItMatters: 'Shared infrastructure across users indicates a campaign.', exampleSource: 'Sign-in logs enrichment' },
       { name: 'MFA and Conditional Access results', whyItMatters: 'Held MFA reduces immediate impact; uncovered legacy paths raise it.', exampleSource: 'Entra ID sign-in / audit logs' },
       { name: 'Privileged account involvement', whyItMatters: 'Privileged targets change priority immediately.', exampleSource: 'Directory role membership' },
@@ -580,7 +580,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
           branches: [
             { label: 'Suspicious MFA behavior', meaning: 'Check MFA fatigue / compromise risk.' },
             { label: 'MFA blocked / failed', meaning: 'Document prevented access.' },
-            { label: 'No MFA / legacy auth', meaning: 'Higher risk — review controls.' },
+            { label: 'No MFA / legacy auth', meaning: 'Higher risk, review controls.' },
           ],
         },
         {
@@ -645,7 +645,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     summary:
       'What password spraying looks like in defender telemetry, and the response decisions it should trigger.',
     scenario:
-      'Attacker behavior pattern (high level only): try a small number of common passwords across many accounts to avoid obvious lockouts. This entry maps that behavior to defender visibility and response reasoning — it contains no commands, tools, or procedures.',
+      'Attacker behavior pattern (high level only): try a small number of common passwords across many accounts to avoid obvious lockouts. This entry maps that behavior to defender visibility and response reasoning, it contains no commands, tools, or procedures.',
     roleAlignment: ['SOC Analyst', 'Detection Analyst', 'Identity Security'],
     skillLevel: 'intermediate',
     certMapping: ['Security+', 'SC-200', 'CySA+'],
@@ -696,7 +696,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     summary:
       'What web probing against public services looks like in logs, and how to decide between noise, attempted intrusion, and suspected compromise.',
     scenario:
-      'Attacker behavior pattern (high level only): probe public web services for exposed paths, vulnerable components, or misconfigurations. This entry maps that behavior to defender visibility and response reasoning — it contains no target lists, techniques, or procedures.',
+      'Attacker behavior pattern (high level only): probe public web services for exposed paths, vulnerable components, or misconfigurations. This entry maps that behavior to defender visibility and response reasoning, it contains no target lists, techniques, or procedures.',
     roleAlignment: ['SOC Analyst', 'Security Operations Analyst', 'Vulnerability Management Analyst'],
     skillLevel: 'intermediate',
     certMapping: ['Security+', 'CySA+'],
@@ -802,7 +802,7 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
     perspective: 'defensive',
     summary: 'A reusable flow from suspicious email to endpoint and identity follow-up.',
     scenario:
-      'Use when a reported or detected phishing email may have progressed beyond delivery — to a click, credential entry, or endpoint execution.',
+      'Use when a reported or detected phishing email may have progressed beyond delivery, to a click, credential entry, or endpoint execution.',
     roleAlignment: ['SOC Analyst', 'Security Operations Analyst', 'Junior Incident Response'],
     skillLevel: 'beginner',
     certMapping: ['Security+', 'BTL1', 'CySA+'],

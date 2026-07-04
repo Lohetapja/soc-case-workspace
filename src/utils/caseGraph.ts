@@ -3,7 +3,7 @@ import { confidenceLabels, entityTypeLabels, priorityLabels } from '../data/labe
 
 /**
  * Transforms a single SocCase into a read-only graph of nodes and links for the
- * Case Graph view. Pure function, no side effects — easy to test and reason
+ * Case Graph view. Pure function, no side effects, easy to test and reason
  * about. Operates on one case only (no global/cross-case graph).
  */
 
@@ -51,7 +51,7 @@ export interface CaseGraphNode {
   /** Position fields populated by the force-graph engine at render time. */
   x?: number
   y?: number
-  /** Fixed/pinned position — set on drag-end and when restoring a saved layout. */
+  /** Fixed/pinned position, set on drag-end and when restoring a saved layout. */
   fx?: number
   fy?: number
 }
@@ -94,7 +94,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     detail: socCase.summary,
   })
 
-  // Affected entities — hang off the case, and off any evidence that cites them.
+  // Affected entities, hang off the case, and off any evidence that cites them.
   for (const entity of socCase.affectedEntities) {
     const id = `entity:${entity.id}`
     const detail = [entityTypeLabels[entity.type], entity.role].filter(Boolean).join(' · ')
@@ -102,7 +102,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     addLink(caseNodeId, id)
   }
 
-  // Evidence — hangs off the case; links out to the entities it references.
+  // Evidence, hangs off the case; links out to the entities it references.
   for (const item of socCase.evidence) {
     const id = `evidence:${item.id}`
     nodes.push({ id, type: 'evidence', label: item.title, typeLabel: 'Evidence', detail: item.detail })
@@ -112,7 +112,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     }
   }
 
-  // Timeline events — hang off the case; link to the evidence supporting them.
+  // Timeline events, hang off the case; link to the evidence supporting them.
   for (const event of socCase.timeline) {
     const id = `timeline:${event.id}`
     nodes.push({
@@ -120,7 +120,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
       type: 'timeline',
       label: event.title,
       typeLabel: 'Timeline event',
-      detail: `${shortTime(event.timestamp)} — ${event.description}`,
+      detail: `${shortTime(event.timestamp)}, ${event.description}`,
     })
     addLink(caseNodeId, id)
     for (const evidenceId of event.relatedEvidenceIds ?? []) {
@@ -128,7 +128,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     }
   }
 
-  // Findings — connect to their supporting evidence (evidence -> finding).
+  // Findings, connect to their supporting evidence (evidence -> finding).
   for (const finding of socCase.findings) {
     const id = `finding:${finding.id}`
     nodes.push({
@@ -146,7 +146,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     }
   }
 
-  // MITRE mappings — link from findings that share evidence (finding -> MITRE),
+  // MITRE mappings, link from findings that share evidence (finding -> MITRE),
   // and from the evidence itself; fall back to the case if neither applies.
   for (const mapping of socCase.mitreMappings) {
     const id = `mitre:${mapping.id}`
@@ -173,7 +173,7 @@ export function buildCaseGraph(socCase: SocCase): CaseGraphData {
     if (!linked) addLink(caseNodeId, id)
   }
 
-  // Recommendations — hang off the case.
+  // Recommendations, hang off the case.
   for (const rec of socCase.recommendations) {
     const id = `rec:${rec.id}`
     nodes.push({

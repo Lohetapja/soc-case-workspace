@@ -87,7 +87,7 @@ export function SearchPage({ onOpenCase, onOpenAtlas }: SearchPageProps) {
           autoComplete="off"
         />
         <p className="search-safety">
-          Search is local-only. It searches cases stored in this browser — no backend, API, or
+          Search is local-only. It searches cases stored in this browser, no backend, API, or
           external search provider is used.
         </p>
       </section>

@@ -27,7 +27,7 @@ import {
 /**
  * Local, dependency-free case search. Pure substring matching over the canonical
  * `SocCase` records already held in memory (sourced from localStorage). No
- * network, no index, no external service — synthetic data stays in the browser.
+ * network, no index, no external service, synthetic data stays in the browser.
  */
 
 export type SearchResultType =
@@ -413,7 +413,7 @@ export function searchAtlas(rawQuery: string): SearchResult[] {
         { label: 'Cert mapping', value: entry.certMapping.join(', ') },
         { label: 'MITRE', value: entry.mitre.join(' · ') },
         { label: 'Frameworks', value: entry.frameworkTags?.join(' · ') },
-        { label: 'Evidence needed', value: entry.evidenceNeeded.map((item) => `${item.name} — ${item.whyItMatters}`).join(' • ') },
+        { label: 'Evidence needed', value: entry.evidenceNeeded.map((item) => `${item.name}, ${item.whyItMatters}`).join(' • ') },
         { label: 'Decision questions', value: entry.decisionPoints?.map((point) => point.question).join(' • ') },
         { label: 'Outcomes', value: entry.outcomes.map((outcome) => `${outcome.outcome}: ${outcome.meaning}`).join(' • ') },
         { label: 'False positives', value: entry.falsePositives?.join(' • ') },

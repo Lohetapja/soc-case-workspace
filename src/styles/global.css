@@ -3438,6 +3438,312 @@ body {
   padding-left: 18px;
 }
 
+/* ===== Custom / Lab Trees visual workspace (library / canvas / inspector) ===== */
+.ctree-workspace {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 300px;
+  gap: 14px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+.ctree-workspace__panel {
+  padding: 14px;
+  min-width: 0;
+}
+
+.ctree-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ctree-panel__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Library (left) */
+.ctree-library__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ctree-fromcase {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ctree-library__search {
+  margin-bottom: 10px;
+}
+
+.ctree-library__entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Canvas (center) */
+.ctree-canvas-panel__head {
+  align-items: flex-start;
+}
+
+.ctree-canvas-panel__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ctree-canvas-panel__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.ctree-empty {
+  padding: 8px 0 4px;
+}
+
+.ctree-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctree-canvas__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ctree-canvas__count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ctree-canvas__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctree-canvas__zoom-value {
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: center;
+}
+
+.ctree-canvas__viewport {
+  position: relative;
+  overflow: auto;
+  max-height: 540px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--bg-main);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.ctree-canvas__inner {
+  position: relative;
+}
+
+.ctree-canvas__scale {
+  position: relative;
+  transform-origin: top left;
+}
+
+.ctree-canvas__wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.ctree-canvas__wire {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.ctree-canvas__arrowhead {
+  fill: var(--text-muted);
+}
+
+.ctree-canvas__wire-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Nodes */
+.ctree-node {
+  --node-accent: var(--accent);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--node-accent);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+
+.ctree-node:hover {
+  filter: brightness(1.04);
+}
+
+.ctree-node--selected {
+  outline: 2px solid var(--node-accent);
+  outline-offset: 2px;
+}
+
+.ctree-node__type {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--node-accent);
+}
+
+.ctree-node__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ctree-node__branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.ctree-node__branch-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ctree-node--root { --node-accent: #a855f7; }
+.ctree-node--evidence { --node-accent: #3b82f6; }
+.ctree-node--decision { --node-accent: #14b8a6; }
+.ctree-node--branch { --node-accent: #64748b; }
+.ctree-node--action { --node-accent: #6366f1; }
+.ctree-node--note { --node-accent: #eab308; }
+.ctree-node--outcome { --node-accent: #16a34a; }
+.ctree-node--outcome-ok { --node-accent: #16a34a; }
+.ctree-node--outcome-warn { --node-accent: #d97706; }
+.ctree-node--outcome-danger { --node-accent: #dc2626; }
+.ctree-node--outcome-neutral { --node-accent: #64748b; }
+
+/* Inspector (right) */
+.ctree-inspector__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ctree-inspector__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ctree-inspector__type-chip {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--node-accent, var(--border));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--node-accent, var(--accent));
+}
+
+.ctree-inspector__section {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.ctree-inspector__subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ctree-inspector__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ctree-branch-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctree-branch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-main);
+}
+
+@media (max-width: 1100px) {
+  .ctree-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
 .detail__back-row {
   display: flex;
   flex-wrap: wrap;

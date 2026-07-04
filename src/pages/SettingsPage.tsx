@@ -238,7 +238,7 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
       <header className="page__header">
         <h1 className="page__title">Settings</h1>
         <p className="page__subtitle">
-          Appearance preferences and data management — back up, restore, and reset your workspace
+          Appearance preferences and data management, back up, restore, and reset your workspace
           safely.
         </p>
       </header>

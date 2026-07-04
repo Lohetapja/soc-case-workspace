@@ -30,7 +30,7 @@ export function CopyButton({ value, label = 'Copy' }: CopyButtonProps) {
       try {
         document.execCommand('copy')
       } catch {
-        /* clipboard unavailable — nothing else to do locally */
+        /* clipboard unavailable, nothing else to do locally */
       }
       document.body.removeChild(textarea)
     }

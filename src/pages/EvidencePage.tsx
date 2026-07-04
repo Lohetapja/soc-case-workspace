@@ -42,7 +42,7 @@ export function EvidencePage({ onOpenCase }: EvidencePageProps) {
         <h1 className="page__title">Evidence</h1>
         <p className="page__subtitle">
           All evidence across your cases ({items.length} {items.length === 1 ? 'item' : 'items'}).
-          Read-only — edit evidence inside a case.
+          Read-only, edit evidence inside a case.
         </p>
       </header>
 

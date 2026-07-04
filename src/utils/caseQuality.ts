@@ -414,7 +414,7 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
         : undefined,
   })
 
-  // Business summary + log sources — portfolio-readiness nudges only. Kept as
+  // Business summary + log sources, portfolio-readiness nudges only. Kept as
   // 'pass' so they never inflate the warning/missing counts or the coach.
   add({
     id: 'business-summary',
@@ -443,7 +443,7 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
         : 'Recommended: list the log/data sources behind this case (endpoint, identity, firewall, proxy/DNS…) and what each can or cannot prove.',
   })
 
-  // Portfolio metadata — only reviewed when a case declares it (bundled sample
+  // Portfolio metadata, only reviewed when a case declares it (bundled sample
   // cases). Personal cases without portfolio metadata are never nagged.
   if (socCase.portfolio) {
     add({
@@ -461,7 +461,7 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
     })
   }
 
-  // Query Workbook — light, non-blocking guidance only. Cases without queries are
+  // Query Workbook, light, non-blocking guidance only. Cases without queries are
   // NOT flagged as a problem (kept as an optional 'pass'); queries that exist
   // should still carry an interpretation and false-positive notes.
   const queries = socCase.queries ?? []
@@ -495,7 +495,7 @@ export function reviewCaseQuality(socCase: SocCase): CaseQualityReview {
     })
   }
 
-  // Vulnerabilities — only reviewed when the case actually tracks them, so cases
+  // Vulnerabilities, only reviewed when the case actually tracks them, so cases
   // without a vulnerability tracker are never nagged.
   const vulnerabilities = socCase.vulnerabilities ?? []
   if (vulnerabilities.length > 0) {

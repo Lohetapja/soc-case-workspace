@@ -82,7 +82,7 @@ export function AddQuestionForm({ onAdd, onCancel, initialValue }: AddQuestionFo
           className="form__textarea"
           value={rationale}
           onChange={(event) => setRationale(event.target.value)}
-          placeholder="Why — supporting reasoning or evidence (optional)."
+          placeholder="Why, supporting reasoning or evidence (optional)."
         />
       </div>
 
