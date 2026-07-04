@@ -34,6 +34,40 @@ export interface AtlasOutcome {
   reportLanguage?: string
 }
 
+export interface AtlasVisualBranch {
+  /** Branch label, e.g. "Yes", "No", "Unknown", or a custom label. */
+  label: string
+  /** What taking this branch means / what to do next. */
+  meaning: string
+  /** Optional pointer to a follow-up node (not used by the v1 renderer). */
+  targetId?: string
+}
+
+export interface AtlasVisualNode {
+  id: string
+  type: 'question' | 'check' | 'outcome' | 'action'
+  title: string
+  description?: string
+  evidenceToCheck?: string[]
+  branches?: AtlasVisualBranch[]
+  /** Outcome nodes: the recommended next action. */
+  nextAction?: string
+}
+
+/**
+ * Static, linear-main-path visual representation of a defensive decision tree:
+ * start → evidence-first → question nodes with branches → outcome cards.
+ * Deliberately not a recursive graph — a readable summary of the same logic
+ * documented in the entry's detail sections.
+ */
+export interface AtlasVisualTree {
+  start: { label: string; summary: string }
+  evidence: { title: string; items: string[] }
+  nodes: AtlasVisualNode[]
+  defaultPathNote?: string
+  confidenceReminder: string
+}
+
 export interface DecisionAtlasEntry {
   id: string
   title: string
@@ -60,6 +94,8 @@ export interface DecisionAtlasEntry {
   relatedCaseIds?: string[]
   relatedQueryHints?: string[]
   relatedSkills?: string[]
+  /** Optional visual decision-path summary (defensive trees). */
+  visualTree?: AtlasVisualTree
 }
 
 export const ATLAS_SKILL_LEVEL_LABELS: Record<AtlasSkillLevel, string> = {
@@ -132,6 +168,106 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Review the “Office application spawning PowerShell” query (KQL/SPL/Elastic) in the phishing sample case.',
     ],
     relatedSkills: ['SOC triage', 'endpoint investigation', 'false-positive analysis'],
+    visualTree: {
+      start: {
+        label: 'Suspicious PowerShell alert',
+        summary: 'Classify script activity using context and follow-on evidence — not the alert alone.',
+      },
+      evidence: {
+        title: 'Collect first evidence',
+        items: [
+          'Parent process',
+          'Full command line',
+          'User account',
+          'Device name',
+          'PowerShell / script-block logs',
+          'Process creation logs',
+          'File writes',
+          'Network connections',
+          'Persistence indicators',
+        ],
+      },
+      nodes: [
+        {
+          id: 'ps-q1',
+          type: 'question',
+          title: 'Who launched PowerShell?',
+          description: 'Launch context filters most benign activity quickly.',
+          evidenceToCheck: ['Parent process', 'User account', 'Device role'],
+          branches: [
+            { label: 'Expected admin / tooling', meaning: 'Continue checking behavior.' },
+            { label: 'Office / browser / user app', meaning: 'Higher suspicion — continue with priority.' },
+            { label: 'Unknown', meaning: 'Collect more process evidence.' },
+          ],
+        },
+        {
+          id: 'ps-q2',
+          type: 'question',
+          title: 'Is the command encoded, hidden, or obfuscated?',
+          description: 'Obfuscation is rarely needed for legitimate administration.',
+          evidenceToCheck: ['Command line', 'Script-block logs'],
+          branches: [
+            { label: 'Yes', meaning: 'Suspicious — inspect safely and correlate with behavior.' },
+            { label: 'No', meaning: 'Continue with parent / behavior / context checks.' },
+            { label: 'Unknown', meaning: 'Collect full command line and script-block logs.' },
+          ],
+        },
+        {
+          id: 'ps-q3',
+          type: 'question',
+          title: 'Did PowerShell connect to the network or download content?',
+          description: 'Download or beacon behavior indicates staging.',
+          evidenceToCheck: ['DNS / proxy logs', 'Firewall logs', 'EDR network events'],
+          branches: [
+            { label: 'Yes', meaning: 'Check destination, DNS/proxy, file writes, related alerts.' },
+            { label: 'No', meaning: 'Continue checking local activity.' },
+            { label: 'Unknown', meaning: 'Collect network / proxy / EDR telemetry.' },
+          ],
+        },
+        {
+          id: 'ps-q4',
+          type: 'question',
+          title: 'Did it write files or create persistence?',
+          description: 'Persistence turns one execution into a foothold.',
+          evidenceToCheck: ['File writes', 'Autoruns / scheduled tasks', 'Registry changes'],
+          branches: [
+            { label: 'Yes', meaning: 'Check file path, signature, hash, and the persistence mechanism.' },
+            { label: 'No', meaning: 'Lower confidence — check whether execution was blocked.' },
+            { label: 'Unknown', meaning: 'Collect file and persistence telemetry.' },
+          ],
+        },
+        {
+          id: 'ps-out-benign',
+          type: 'outcome',
+          title: 'Benign admin activity',
+          description: 'Expected user, parent, and readable sanctioned command.',
+          nextAction: 'Document the benign explanation and close.',
+        },
+        {
+          id: 'ps-out-suspicious',
+          type: 'outcome',
+          title: 'Suspicious — needs more evidence',
+          description: 'Risk factors present without confirming follow-on activity.',
+          nextAction: 'Keep the case open with named evidence gaps.',
+        },
+        {
+          id: 'ps-out-likely',
+          type: 'outcome',
+          title: 'Likely malicious execution',
+          description: 'High-risk parent, obfuscation, or network/file follow-on.',
+          nextAction: 'Contain the host, preserve evidence, escalate.',
+        },
+        {
+          id: 'ps-out-confirmed',
+          type: 'outcome',
+          title: 'Confirmed malicious',
+          description: 'Only when multiple independent evidence points support it.',
+          nextAction: 'Full IR workflow: scope, eradicate, verify, report.',
+        },
+      ],
+      confidenceReminder:
+        'Do not conclude from PowerShell alone. Correlate parent process, command line, user context, network, file, and persistence evidence.',
+    },
   },
   {
     id: 'atlas-tree-phishing',
@@ -190,6 +326,113 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Review the “Office application spawning PowerShell” query for post-click execution.',
     ],
     relatedSkills: ['email-to-endpoint investigation', 'identity security', 'report writing'],
+    visualTree: {
+      start: {
+        label: 'Suspicious email alert',
+        summary: 'Determine how far the interaction went: delivery, click, credentials, or execution.',
+      },
+      evidence: {
+        title: 'Collect first evidence',
+        items: [
+          'Sender',
+          'Headers',
+          'URL',
+          'Attachment / hash',
+          'Recipient list',
+          'Email gateway result',
+          'Click / proxy logs',
+          'Endpoint events',
+          'Sign-in logs',
+        ],
+      },
+      nodes: [
+        {
+          id: 'ph-q1',
+          type: 'question',
+          title: 'Did the email contain a link or attachment?',
+          description: 'The delivery vehicle decides which follow-up path applies.',
+          evidenceToCheck: ['Message content', 'Gateway verdict'],
+          branches: [
+            { label: 'Link', meaning: 'Check click / proxy / DNS / sign-in activity.' },
+            { label: 'Attachment', meaning: 'Check file hash, sandbox result, endpoint execution.' },
+            { label: 'Neither', meaning: 'Classify as spam / social engineering if no other evidence.' },
+          ],
+        },
+        {
+          id: 'ph-q2',
+          type: 'question',
+          title: 'Did the user interact?',
+          description: 'Delivery alone is low severity; interaction changes everything.',
+          evidenceToCheck: ['Proxy / DNS logs', 'User statement'],
+          branches: [
+            { label: 'Clicked / opened', meaning: 'Check endpoint and identity follow-up.' },
+            { label: 'No interaction', meaning: 'Check whether it was delivered to others.' },
+            { label: 'Unknown', meaning: 'Collect email gateway / proxy telemetry.' },
+          ],
+        },
+        {
+          id: 'ph-q3',
+          type: 'question',
+          title: 'Did execution or credential exposure occur?',
+          description: 'Post-click activity separates attempt from compromise.',
+          evidenceToCheck: ['EDR process events', 'Sign-in logs'],
+          branches: [
+            { label: 'Endpoint execution', meaning: 'Investigate process tree / file / network activity.' },
+            { label: 'Suspicious sign-in', meaning: 'Investigate identity compromise.' },
+            { label: 'No evidence', meaning: 'Document attempted phishing — blocked or no confirmed impact.' },
+          ],
+        },
+        {
+          id: 'ph-q4',
+          type: 'question',
+          title: 'Did other users receive the same email?',
+          description: 'Campaigns rarely target one mailbox.',
+          evidenceToCheck: ['Message trace', 'Gateway campaign search'],
+          branches: [
+            { label: 'Yes', meaning: 'Scope the incident and search recipients.' },
+            { label: 'No', meaning: 'Single-user triage.' },
+            { label: 'Unknown', meaning: 'Search message trace / email gateway logs.' },
+          ],
+        },
+        {
+          id: 'ph-out-benign',
+          type: 'outcome',
+          title: 'Benign / spam',
+          description: 'No malicious intent supported.',
+          nextAction: 'Close with the benign explanation documented.',
+        },
+        {
+          id: 'ph-out-blocked',
+          type: 'outcome',
+          title: 'Phishing attempt blocked',
+          description: 'Malicious but stopped before impact.',
+          nextAction: 'Purge remaining copies; check other recipients.',
+        },
+        {
+          id: 'ph-out-clicked',
+          type: 'outcome',
+          title: 'Clicked, no confirmed compromise',
+          description: 'Interaction occurred; follow-up checks clean so far.',
+          nextAction: 'Monitor the user and host; document evidence limits.',
+        },
+        {
+          id: 'ph-out-creds',
+          type: 'outcome',
+          title: 'Credential exposure suspected',
+          description: 'Sign-in evidence or user statement supports entry.',
+          nextAction: 'Reset credentials, review MFA, monitor sign-ins.',
+        },
+        {
+          id: 'ph-out-exec',
+          type: 'outcome',
+          title: 'Endpoint execution suspected',
+          description: 'Endpoint follow-on activity supports compromise.',
+          nextAction: 'Contain the host and escalate to incident response.',
+        },
+      ],
+      confidenceReminder:
+        'Email evidence alone is rarely enough. Check endpoint, identity, and scope before closing.',
+    },
   },
   {
     id: 'atlas-tree-password-spray',
@@ -250,6 +493,113 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Review the “Failed sign-ins followed by a success” query in the identity sample case.',
     ],
     relatedSkills: ['identity security', 'sign-in log analysis', 'false-positive analysis'],
+    visualTree: {
+      start: {
+        label: 'Suspicious sign-in or failed login cluster',
+        summary: 'Separate authentication noise from password spraying and compromised credentials.',
+      },
+      evidence: {
+        title: 'Collect first evidence',
+        items: [
+          'Entra ID sign-in logs',
+          'Failed login counts',
+          'Source IP / country / ASN',
+          'Successful login after failures',
+          'MFA result',
+          'Conditional Access result',
+          'User risk',
+          'Privileged account involvement',
+          'Device / browser / user agent',
+        ],
+      },
+      nodes: [
+        {
+          id: 'spray-q1',
+          type: 'question',
+          title: 'Are many users failing from the same source?',
+          description: 'Breadth across accounts is the defining spray pattern.',
+          evidenceToCheck: ['Failure counts grouped by source', 'Time window'],
+          branches: [
+            { label: 'Yes', meaning: 'Possible password spray pattern.' },
+            { label: 'No', meaning: 'Check single-account issue or normal authentication noise.' },
+            { label: 'Unknown', meaning: 'Group by source IP / user / time window.' },
+          ],
+        },
+        {
+          id: 'spray-q2',
+          type: 'question',
+          title: 'Was there a successful login after failures?',
+          description: 'A success inside the cluster is the moment it becomes an incident.',
+          evidenceToCheck: ['Sign-in timeline per source'],
+          branches: [
+            { label: 'Yes', meaning: 'Prioritize account compromise investigation.' },
+            { label: 'No', meaning: 'Possible blocked spray or noise.' },
+            { label: 'Unknown', meaning: 'Collect the sign-in timeline.' },
+          ],
+        },
+        {
+          id: 'spray-q3',
+          type: 'question',
+          title: 'Was MFA challenged, failed, or approved?',
+          description: 'Control results change both severity and next steps.',
+          evidenceToCheck: ['MFA detail', 'Conditional Access result', 'Client app (legacy auth)'],
+          branches: [
+            { label: 'Suspicious MFA behavior', meaning: 'Check MFA fatigue / compromise risk.' },
+            { label: 'MFA blocked / failed', meaning: 'Document prevented access.' },
+            { label: 'No MFA / legacy auth', meaning: 'Higher risk — review controls.' },
+          ],
+        },
+        {
+          id: 'spray-q4',
+          type: 'question',
+          title: 'Are privileged accounts involved?',
+          description: 'Privileged access multiplies impact.',
+          evidenceToCheck: ['Directory roles / group membership'],
+          branches: [
+            { label: 'Yes', meaning: 'Escalate priority.' },
+            { label: 'No', meaning: 'Continue user impact assessment.' },
+            { label: 'Unknown', meaning: 'Identify account roles and groups.' },
+          ],
+        },
+        {
+          id: 'spray-out-noise',
+          type: 'outcome',
+          title: 'Benign authentication noise',
+          description: 'Explained by VPN, travel, or stale credentials.',
+          nextAction: 'Document the tested benign explanations and close.',
+        },
+        {
+          id: 'spray-out-suspected',
+          type: 'outcome',
+          title: 'Suspected password spray',
+          description: 'Multi-user pattern from a shared source.',
+          nextAction: 'Block or investigate the source; monitor targets.',
+        },
+        {
+          id: 'spray-out-blocked',
+          type: 'outcome',
+          title: 'Blocked password spray attempt',
+          description: 'Pattern confirmed with controls holding.',
+          nextAction: 'Document prevented access; verify control coverage.',
+        },
+        {
+          id: 'spray-out-possible',
+          type: 'outcome',
+          title: 'Possible compromised account',
+          description: 'Success after failures without confirmed follow-on yet.',
+          nextAction: 'Reset credentials, revoke sessions, monitor.',
+        },
+        {
+          id: 'spray-out-confirmed',
+          type: 'outcome',
+          title: 'Confirmed compromise',
+          description: 'Only when follow-on activity supports it.',
+          nextAction: 'Full IR: reset, revoke, scope, report.',
+        },
+      ],
+      confidenceReminder:
+        'Do not treat every failed login spike as compromise. Correlate source, success, MFA, user role, device, and follow-on activity.',
+    },
   },
 
   // ===== Adversary View (defender-centered) =====

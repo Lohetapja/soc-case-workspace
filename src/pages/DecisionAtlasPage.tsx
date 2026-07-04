@@ -7,6 +7,7 @@ import {
 } from '../data/decisionAtlas'
 import { useCases } from '../hooks/useCases'
 import { CopyButton } from '../components/CopyButton'
+import { DecisionTreeVisual } from '../components/DecisionTreeVisual'
 
 type AtlasTab = 'trees' | 'adversary' | 'playbooks'
 
@@ -168,6 +169,17 @@ function AtlasDetail({
           <span className="chip">{ATLAS_SKILL_LEVEL_LABELS[entry.skillLevel]}</span>
         </div>
       </section>
+
+      {entry.visualTree && (
+        <section className="card detail-section">
+          <h2 className="detail-section__title">Visual decision path</h2>
+          <p className="detail-section__help">
+            A visual summary of the same decision logic documented in the sections below: alert →
+            evidence → questions → branches → outcome → next action.
+          </p>
+          <DecisionTreeVisual tree={entry.visualTree} />
+        </section>
+      )}
 
       <section className="card detail-section">
         <div className="detail-section__head">

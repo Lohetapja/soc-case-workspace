@@ -32,6 +32,36 @@ describe('decisionAtlas', () => {
     }
   })
 
+  it('gives every defensive tree a renderable visual decision path', () => {
+    const trees = decisionAtlas.filter((e) => e.kind === 'tree' && e.perspective === 'defensive')
+    for (const entry of trees) {
+      const tree = entry.visualTree
+      expect(tree, entry.title).toBeTruthy()
+      expect(tree!.start.label, entry.title).toBeTruthy()
+      expect(tree!.evidence.items.length, entry.title).toBeGreaterThan(0)
+      const questions = tree!.nodes.filter((n) => n.type === 'question')
+      const outcomes = tree!.nodes.filter((n) => n.type === 'outcome')
+      expect(questions.length, entry.title).toBeGreaterThanOrEqual(4)
+      expect(outcomes.length, entry.title).toBeGreaterThanOrEqual(3)
+      for (const question of questions) {
+        expect((question.branches ?? []).length, question.title).toBeGreaterThanOrEqual(2)
+      }
+      for (const outcome of outcomes) {
+        expect(outcome.nextAction, outcome.title).toBeTruthy()
+      }
+      expect(tree!.confidenceReminder, entry.title).toBeTruthy()
+    }
+  })
+
+  it('keeps the visual tree off adversary-view and playbook entries', () => {
+    const others = decisionAtlas.filter(
+      (e) => e.perspective === 'adversary-view' || e.kind === 'playbook',
+    )
+    for (const entry of others) {
+      expect(entry.visualTree, entry.title).toBeUndefined()
+    }
+  })
+
   it('frames adversary-view entries at behavior-pattern level only', () => {
     const adversary = decisionAtlas.filter((e) => e.perspective === 'adversary-view')
     for (const entry of adversary) {

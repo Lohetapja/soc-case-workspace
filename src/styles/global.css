@@ -3137,3 +3137,178 @@ body {
   margin: 4px 0;
 }
 
+/* ---- Visual decision tree (Decision Atlas defensive trees) ---- */
+.dtree {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 720px;
+  margin: 4px auto 0;
+}
+
+.dtree__card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.dtree__card--start {
+  border-left: 3px solid var(--accent);
+}
+
+.dtree__card--evidence {
+  border-left: 3px solid #0ea5e9;
+}
+
+.dtree__card--question {
+  border-left: 3px solid #a855f7;
+}
+
+.dtree__card--outcome {
+  border-left: 3px solid #16a34a;
+}
+
+.dtree__card--confidence {
+  margin-top: 14px;
+  border-left: 3px solid #d97706;
+  background: var(--warn-bg);
+}
+
+.dtree__card--confidence .dtree__text {
+  color: var(--warn-text);
+}
+
+.dtree__tag {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--bg-main);
+}
+
+.dtree__title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dtree__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.dtree__meta {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dtree__connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  color: var(--text-muted);
+}
+
+.dtree__connector-line {
+  width: 2px;
+  height: 12px;
+  background: var(--border);
+}
+
+.dtree__connector-arrow {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.dtree__evidence-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 16px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.dtree__branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+
+.dtree__branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg-main);
+}
+
+/* Small elbow connector from the question card into each branch. */
+.dtree__branch::before {
+  content: '↳';
+  position: absolute;
+  left: -14px;
+  top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.dtree__branch-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.dtree__branch-meaning {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.dtree__outcomes-wrap {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.dtree__outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 760px) {
+  .dtree__branches,
+  .dtree__outcomes {
+    grid-template-columns: 1fr;
+  }
+
+  .dtree__evidence-list {
+    grid-template-columns: 1fr;
+  }
+}
+
