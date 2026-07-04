@@ -88,6 +88,10 @@ export interface DecisionAtlasEntry {
   /** Response / remediation decisions to consider. */
   responseDecisions?: string[]
   falsePositives?: string[]
+  /** What the evidence in this tree can establish on its own. */
+  canProve?: string[]
+  /** What still needs corroboration before a confident conclusion. */
+  cannotProveYet?: string[]
   outcomes: AtlasOutcome[]
   commonMistakes: string[]
   reportNote: string
@@ -147,6 +151,16 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Endpoint management agent',
       'Backup or monitoring script',
       'Security tool activity',
+    ],
+    canProve: [
+      'That PowerShell ran, with which command line and parent process',
+      'The user and device context of the execution',
+      'Whether the command was obfuscated and whether it touched the network or disk',
+    ],
+    cannotProveYet: [
+      'The full intent behind the script without decoding and correlation',
+      'Whether execution succeeded or was blocked, from the launch event alone',
+      'Whether other hosts are affected until you pivot on the indicators',
     ],
     outcomes: [
       { outcome: 'Benign admin activity', meaning: 'Expected user, expected parent, readable command, sanctioned task.', recommendedNextAction: 'Document the benign explanation and close.', reportLanguage: 'PowerShell activity was consistent with sanctioned administration; no malicious indicators were found.' },
@@ -305,6 +319,16 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Internal awareness simulation',
       'Legitimate file-sharing notification',
       'Automated email security link rewriting',
+    ],
+    canProve: [
+      'That the message was delivered, its sender, and whether the link or attachment was malicious',
+      'Whether a security control rewrote, blocked, or detonated the link',
+      'Whether the recipient clicked, from gateway and proxy telemetry',
+    ],
+    cannotProveYet: [
+      'Whether the user entered credentials without sign-in evidence or their statement',
+      'Whether follow-on execution occurred until endpoint telemetry is reviewed',
+      'The full recipient list until you search for other copies',
     ],
     outcomes: [
       { outcome: 'Benign / spam', meaning: 'No malicious intent supported.', recommendedNextAction: 'Close with the benign explanation documented.', reportLanguage: 'The message was assessed as non-malicious; no user interaction of concern occurred.' },
@@ -473,6 +497,16 @@ export const decisionAtlas: DecisionAtlasEntry[] = [
       'Password manager retry',
       'Service account misconfiguration',
       'Legacy app retry behavior',
+    ],
+    canProve: [
+      'The failure pattern: how many accounts, from which sources, over what window',
+      'Whether any attempt succeeded and whether MFA was satisfied',
+      'Whether legacy authentication was involved',
+    ],
+    cannotProveYet: [
+      'Whether the legitimate user was present, from a successful sign-in alone',
+      'Whether a success led to misuse until you review post-sign-in activity',
+      'Attribution of the source beyond IP and ASN reputation',
     ],
     outcomes: [
       { outcome: 'Benign authentication noise', meaning: 'Failures explained by user error, VPN, or stale credentials.', recommendedNextAction: 'Document the tested benign explanations and close.', reportLanguage: 'Sign-in failures were consistent with benign authentication noise; no attack pattern was supported.' },

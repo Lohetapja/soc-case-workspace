@@ -85,6 +85,13 @@ describe('searchCases', () => {
     expect(bySpray.some((r) => r.itemTitle.toLowerCase().includes('password spray'))).toBe(true)
   })
 
+  it('finds Artifact Atlas entries in Decision Atlas search', () => {
+    const byArtifact = searchDecisionAtlas('scheduled task', demoCases)
+    expect(byArtifact.some((r) => r.section === 'Artifact Atlas')).toBe(true)
+    const byField = searchDecisionAtlas('parent process', demoCases)
+    expect(byField.some((r) => r.section === 'Artifact Atlas')).toBe(true)
+  })
+
   it('finds custom and case-derived Decision Atlas trees', () => {
     const customTree = {
       ...createBlankTree(),

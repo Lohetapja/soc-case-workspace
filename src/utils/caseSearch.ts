@@ -1,5 +1,6 @@
 import type { SocCase } from '../types'
 import { decisionAtlas } from '../data/decisionAtlas'
+import { artifactAtlas } from '../data/artifactAtlas'
 import type { CustomDecisionTree } from '../data/customTrees'
 import {
   closureStatusLabels,
@@ -479,6 +480,39 @@ export function searchDecisionAtlas(
         caseTitle: 'Decision Atlas',
         itemTitle: entry.title,
         section: entry.kind === 'playbook' ? 'Playbook' : 'Defensive Tree',
+        snippet: match.snippet,
+      })
+    }
+  }
+
+  for (const entry of artifactAtlas) {
+    const match = firstMatch(
+      [
+        { label: 'Artifact', value: entry.title },
+        { label: 'Category', value: entry.category },
+        { label: 'Helps answer', value: entry.helpsAnswer },
+        { label: 'Where to see', value: entry.whereToSee.join(' | ') },
+        { label: 'Tools and logs', value: entry.toolsLogs.join(' | ') },
+        { label: 'Fields to inspect', value: entry.fieldsToInspect.join(' | ') },
+        { label: 'Suspicious signs', value: entry.suspiciousSigns.join(' | ') },
+        { label: 'Benign explanations', value: entry.benignExplanations.join(' | ') },
+        { label: 'Next checks', value: entry.nextChecks.join(' | ') },
+        { label: 'Interview note', value: entry.interviewNote },
+        { label: 'Report wording', value: entry.reportWording },
+        { label: 'MITRE', value: entry.mitre?.join(' | ') },
+        { label: 'Frameworks', value: entry.frameworkTags?.join(' | ') },
+        { label: 'Related cases', value: (entry.relatedCaseIds ?? []).map((id) => caseTitleById.get(id)).filter(Boolean).join(', ') },
+      ],
+      query,
+    )
+    if (match) {
+      results.push({
+        id: `atlas:artifact:${entry.id}`,
+        type: 'atlas',
+        caseId: entry.id,
+        caseTitle: 'Decision Atlas',
+        itemTitle: entry.title,
+        section: 'Artifact Atlas',
         snippet: match.snippet,
       })
     }

@@ -5,6 +5,12 @@ import {
   type DecisionAtlasEntry,
 } from '../data/decisionAtlas'
 import {
+  ARTIFACT_ATLAS_INTRO,
+  ARTIFACT_CATEGORY_ORDER,
+  artifactAtlas,
+  type ArtifactAtlasEntry,
+} from '../data/artifactAtlas'
+import {
   CUSTOM_LAB_SAFETY_TEXT,
   CUSTOM_NODE_TYPE_LABELS,
   CUSTOM_TREE_EXPORT_WARNING,
@@ -34,12 +40,13 @@ import { useCases } from '../hooks/useCases'
 import { CopyButton } from '../components/CopyButton'
 import { DecisionTreeVisual } from '../components/DecisionTreeVisual'
 
-type AtlasTab = 'trees' | 'custom' | 'playbooks'
+type AtlasTab = 'trees' | 'artifacts' | 'playbooks' | 'custom'
 
 const TABS: { id: AtlasTab; label: string }[] = [
   { id: 'trees', label: 'Defensive Trees' },
-  { id: 'custom', label: 'Custom / Lab Trees' },
+  { id: 'artifacts', label: 'Artifact Atlas' },
   { id: 'playbooks', label: 'Playbooks' },
+  { id: 'custom', label: 'Custom / Lab Trees' },
 ]
 
 const CUSTOM_NODE_TYPES = Object.keys(CUSTOM_NODE_TYPE_LABELS) as CustomNodeType[]
@@ -66,10 +73,12 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
   const [customTrees, setCustomTrees] = useState<CustomDecisionTree[]>(() => loadCustomTrees())
   const [selectedCustomId, setSelectedCustomId] = useState<string | null>(null)
   const [customMessage, setCustomMessage] = useState<string | null>(null)
+  const [openArtifactId, setOpenArtifactId] = useState<string | null>(null)
 
   const caseTitleById = useMemo(() => new Map(cases.map((socCase) => [socCase.id, socCase.title])), [cases])
   const entries = entriesForTab(tab)
   const openEntry = openId ? decisionAtlas.find((entry) => entry.id === openId) ?? null : null
+  const openArtifact = openArtifactId ? artifactAtlas.find((entry) => entry.id === openArtifactId) ?? null : null
 
   function commitCustomTrees(next: CustomDecisionTree[], message?: string) {
     setCustomTrees(next)
@@ -87,6 +96,17 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
 
   function handleDuplicateSeeded(entry: DecisionAtlasEntry) {
     addCustomTree(createTreeFromAtlasEntry(entry), `Created editable local copy of "${entry.title}".`)
+  }
+
+  if (openArtifact) {
+    return (
+      <ArtifactDetail
+        entry={openArtifact}
+        caseTitleById={caseTitleById}
+        onBack={() => setOpenArtifactId(null)}
+        onOpenCase={onOpenCase}
+      />
+    )
   }
 
   if (openEntry) {
@@ -150,12 +170,20 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
           onMessage={setCustomMessage}
           onChange={(next, message) => commitCustomTrees(next, message)}
         />
+      ) : tab === 'artifacts' ? (
+        <ArtifactAtlasTab caseTitleById={caseTitleById} onOpen={setOpenArtifactId} onOpenCase={onOpenCase} />
       ) : (
         <>
           {tab === 'playbooks' && (
             <p className="atlas-safety">
               Playbooks are local documentation checklists for analyst reasoning. They do not run
               actions, automate response, connect to tools, or execute user content.
+            </p>
+          )}
+          {tab === 'trees' && (
+            <p className="atlas-safety atlas-safety--plain">
+              Each tree reads top to bottom: alert, evidence, decision questions, branches, and
+              outcomes. Open one for the full reasoning and report wording.
             </p>
           )}
           <div className="atlas-list">
@@ -174,10 +202,10 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
                       <span key={role} className="chip chip--skill">{role}</span>
                     ))}
                   </div>
-                  <p className="sample-card__meta">Certs: {entry.certMapping.join(', ')}</p>
                   {entry.mitre.length > 0 && (
                     <p className="sample-card__meta">MITRE: {entry.mitre.join(' | ')}</p>
                   )}
+                  <TrainingRelevance labels={entry.certMapping} />
                   <div className="atlas-card__actions">
                     <button type="button" className="btn btn--sm" onClick={() => setOpenId(entry.id)}>
                       Open
@@ -197,7 +225,7 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
                         className="btn-link"
                         onClick={() => onOpenCase(relatedCase)}
                       >
-                        Related sample case: {caseTitleById.get(relatedCase)} -&gt;
+                        Related sample case: {caseTitleById.get(relatedCase)} →
                       </button>
                     )}
                   </div>
@@ -522,7 +550,7 @@ function CustomTreeEditor({
         <div>
           <h2 className="detail-section__title">Editor</h2>
           <p className="atlas-card__summary">
-            {tree.source === 'case-derived' ? 'Draft from case - review before using.' : 'Local user-authored decision tree.'}
+            {tree.source === 'case-derived' ? 'Draft from case — review before using.' : 'Local user-authored decision tree.'}
           </p>
         </div>
         <div className="atlas-custom__toolbar">
@@ -932,6 +960,30 @@ function AtlasDetail({
         </section>
       )}
 
+      {((entry.canProve ?? []).length > 0 || (entry.cannotProveYet ?? []).length > 0) && (
+        <section className="card detail-section">
+          <h2 className="detail-section__title">What you can and cannot prove</h2>
+          <div className="artifact-detail__grid">
+            {(entry.canProve ?? []).length > 0 && (
+              <div className="artifact-detail__block">
+                <h3 className="artifact-detail__block-title">What you can prove</h3>
+                <ul className="atlas-plain-list">
+                  {entry.canProve!.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+            )}
+            {(entry.cannotProveYet ?? []).length > 0 && (
+              <div className="artifact-detail__block">
+                <h3 className="artifact-detail__block-title">What you cannot prove yet</h3>
+                <ul className="atlas-plain-list">
+                  {entry.cannotProveYet!.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       <section className="card detail-section">
         <h2 className="detail-section__title">Possible outcomes</h2>
         <ul className="detail-list">
@@ -963,10 +1015,10 @@ function AtlasDetail({
       </section>
 
       <section className="card detail-section">
-        <h2 className="detail-section__title">MITRE / framework / cert mapping</h2>
-        <p className="detail-item__meta">MITRE: {entry.mitre.join(' | ') || '-'}</p>
+        <h2 className="detail-section__title">MITRE, framework, and training relevance</h2>
+        <p className="detail-item__meta">MITRE: {entry.mitre.join(' | ') || '—'}</p>
         {entry.frameworkTags && <p className="detail-item__meta">Frameworks: {entry.frameworkTags.join(' | ')}</p>}
-        <p className="detail-item__meta">Certs: {entry.certMapping.join(', ')}</p>
+        <TrainingRelevance labels={entry.certMapping} />
       </section>
 
       {(relatedCases.length > 0 || (entry.relatedQueryHints ?? []).length > 0) && (
@@ -975,7 +1027,7 @@ function AtlasDetail({
           {relatedCases.map((id) => (
             <p key={id} className="detail-text">
               <button type="button" className="btn-link" onClick={() => onOpenCase(id)}>
-                Open related sample case: {caseTitleById.get(id)} -&gt;
+                Open related sample case: {caseTitleById.get(id)} →
               </button>
             </p>
           ))}
@@ -992,6 +1044,182 @@ function AtlasDetail({
         </div>
         <p className="detail-text">{entry.reportNote}</p>
       </section>
+    </div>
+  )
+}
+
+/**
+ * Compact "Training relevance" chips. These show which learning paths or
+ * certifications a scenario helps practice — not a claim of certification
+ * coverage. Rendered as small chips with a helper tooltip.
+ */
+function TrainingRelevance({ labels }: { labels: string[] }) {
+  if (labels.length === 0) return null
+  return (
+    <div className="training-relevance">
+      <span
+        className="training-relevance__label"
+        title="Learning paths or certifications this scenario helps you practice. Not a claim of certification coverage."
+      >
+        Training relevance
+      </span>
+      <span className="training-relevance__chips">
+        {labels.map((label) => (
+          <span key={label} className="chip chip--training">{label}</span>
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function ArtifactAtlasTab({
+  caseTitleById,
+  onOpen,
+  onOpenCase,
+}: {
+  caseTitleById: Map<string, string>
+  onOpen: (id: string) => void
+  onOpenCase: (id: string) => void
+}) {
+  return (
+    <div className="atlas-artifacts">
+      <p className="atlas-safety atlas-safety--plain">{ARTIFACT_ATLAS_INTRO}</p>
+      {ARTIFACT_CATEGORY_ORDER.map((category) => {
+        const entries = artifactAtlas.filter((entry) => entry.category === category)
+        if (entries.length === 0) return null
+        return (
+          <section key={category} className="atlas-artifacts__group">
+            <h2 className="atlas-artifacts__category">{category}</h2>
+            <div className="atlas-list">
+              {entries.map((entry) => {
+                const relatedCase = (entry.relatedCaseIds ?? []).find((id) => caseTitleById.has(id))
+                return (
+                  <article key={entry.id} className="card atlas-card">
+                    <div className="atlas-card__head">
+                      <h3 className="atlas-card__title">{entry.title}</h3>
+                      <span className="chip">{entry.category}</span>
+                    </div>
+                    <p className="atlas-card__summary">{entry.helpsAnswer}</p>
+                    <div className="atlas-card__actions">
+                      <button type="button" className="btn btn--sm" onClick={() => onOpen(entry.id)}>
+                        Open
+                      </button>
+                      {relatedCase && (
+                        <button type="button" className="btn-link" onClick={() => onOpenCase(relatedCase)}>
+                          Related sample case: {caseTitleById.get(relatedCase)} →
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+function ArtifactList({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null
+  return (
+    <div className="artifact-detail__block">
+      <h3 className="artifact-detail__block-title">{title}</h3>
+      <ul className="atlas-plain-list">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ArtifactDetail({
+  entry,
+  caseTitleById,
+  onBack,
+  onOpenCase,
+}: {
+  entry: ArtifactAtlasEntry
+  caseTitleById: Map<string, string>
+  onBack: () => void
+  onOpenCase: (id: string) => void
+}) {
+  const relatedCases = (entry.relatedCaseIds ?? []).filter((id) => caseTitleById.has(id))
+  return (
+    <div className="page">
+      <div className="detail__back-row">
+        <button type="button" className="btn btn--secondary detail__back" onClick={onBack}>
+          Back to Artifact Atlas
+        </button>
+      </div>
+
+      <header className="page__header">
+        <h1 className="page__title">{entry.title}</h1>
+        <p className="page__subtitle">{entry.helpsAnswer}</p>
+      </header>
+
+      <section className="card detail-section">
+        <div className="atlas-card__chips">
+          <span className="chip">{entry.category}</span>
+        </div>
+        <div className="artifact-detail__grid">
+          <ArtifactList title="Where to see it" items={entry.whereToSee} />
+          <ArtifactList title="Tools and logs" items={entry.toolsLogs} />
+          <ArtifactList title="Fields to inspect" items={entry.fieldsToInspect} />
+          <ArtifactList title="Suspicious signs" items={entry.suspiciousSigns} />
+          <ArtifactList title="Benign explanations" items={entry.benignExplanations} />
+          <ArtifactList title="What to check next" items={entry.nextChecks} />
+          <ArtifactList title="What you can prove" items={entry.canProve} />
+          <ArtifactList title="What you cannot prove yet" items={entry.cannotProveYet} />
+        </div>
+      </section>
+
+      <section className="card detail-section">
+        <h2 className="detail-section__title">Interview note</h2>
+        <p className="detail-text">{entry.interviewNote}</p>
+      </section>
+
+      <section className="card detail-section">
+        <div className="detail-section__head">
+          <h2 className="detail-section__title">Report wording</h2>
+          <CopyButton value={entry.reportWording} label="Copy report wording" />
+        </div>
+        <p className="detail-text">{entry.reportWording}</p>
+      </section>
+
+      <section className="card detail-section dtree__card--confidence">
+        <h2 className="detail-section__title">Confidence reminder</h2>
+        <p className="detail-text">{entry.confidenceReminder}</p>
+      </section>
+
+      {(entry.mitre?.length || entry.frameworkTags?.length || entry.trainingRelevance?.length) && (
+        <section className="card detail-section">
+          <h2 className="detail-section__title">MITRE, framework, and training relevance</h2>
+          {entry.mitre?.length ? <p className="detail-item__meta">MITRE: {entry.mitre.join(' | ')}</p> : null}
+          {entry.frameworkTags?.length ? (
+            <p className="detail-item__meta">Frameworks: {entry.frameworkTags.join(' | ')}</p>
+          ) : null}
+          <TrainingRelevance labels={entry.trainingRelevance ?? []} />
+        </section>
+      )}
+
+      {(relatedCases.length > 0 || (entry.relatedQueryHints ?? []).length > 0) && (
+        <section className="card detail-section">
+          <h2 className="detail-section__title">Apply it in the workspace</h2>
+          {relatedCases.map((id) => (
+            <p key={id} className="detail-text">
+              <button type="button" className="btn-link" onClick={() => onOpenCase(id)}>
+                Open related sample case: {caseTitleById.get(id)} →
+              </button>
+            </p>
+          ))}
+          {(entry.relatedQueryHints ?? []).map((hint) => (
+            <p key={hint} className="detail-item__meta">{hint}</p>
+          ))}
+        </section>
+      )}
     </div>
   )
 }
