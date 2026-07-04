@@ -1,5 +1,6 @@
 import type { SocCase } from '../types'
 import { decisionAtlas } from '../data/decisionAtlas'
+import type { CustomDecisionTree } from '../data/customTrees'
 import {
   closureStatusLabels,
   confidenceLabels,
@@ -432,5 +433,95 @@ export function searchAtlas(rawQuery: string): SearchResult[] {
       })
     }
   }
+  return results
+}
+
+/**
+ * Search the current Decision Atlas IA: seeded defensive/playbook entries plus
+ * local custom trees. Custom content is treated as text/data only.
+ */
+export function searchDecisionAtlas(
+  rawQuery: string,
+  cases: SocCase[] = [],
+  customTrees: CustomDecisionTree[] = [],
+): SearchResult[] {
+  const query = rawQuery.trim().toLowerCase()
+  if (query.length < MIN_QUERY_LENGTH) return []
+
+  const results: SearchResult[] = []
+  const caseTitleById = new Map(cases.map((socCase) => [socCase.id, socCase.title]))
+
+  for (const entry of decisionAtlas.filter((item) => item.perspective === 'defensive')) {
+    const match = firstMatch(
+      [
+        { label: 'Title', value: entry.title },
+        { label: 'Summary', value: entry.summary },
+        { label: 'Scenario', value: entry.scenario },
+        { label: 'Role alignment', value: entry.roleAlignment.join(', ') },
+        { label: 'Cert mapping', value: entry.certMapping.join(', ') },
+        { label: 'MITRE', value: entry.mitre.join(' | ') },
+        { label: 'Frameworks', value: entry.frameworkTags?.join(' | ') },
+        { label: 'Evidence needed', value: entry.evidenceNeeded.map((item) => `${item.name}: ${item.whyItMatters}`).join(' | ') },
+        { label: 'Decision questions', value: entry.decisionPoints?.map((point) => point.question).join(' | ') },
+        { label: 'Outcomes', value: entry.outcomes.map((outcome) => `${outcome.outcome}: ${outcome.meaning}`).join(' | ') },
+        { label: 'False positives', value: entry.falsePositives?.join(' | ') },
+        { label: 'Common mistakes', value: entry.commonMistakes.join(' | ') },
+        { label: 'Related cases', value: (entry.relatedCaseIds ?? []).map((id) => caseTitleById.get(id)).filter(Boolean).join(', ') },
+        { label: 'Report note', value: entry.reportNote },
+      ],
+      query,
+    )
+    if (match) {
+      results.push({
+        id: `atlas:${entry.id}`,
+        type: 'atlas',
+        caseId: entry.id,
+        caseTitle: 'Decision Atlas',
+        itemTitle: entry.title,
+        section: entry.kind === 'playbook' ? 'Playbook' : 'Defensive Tree',
+        snippet: match.snippet,
+      })
+    }
+  }
+
+  for (const tree of customTrees) {
+    const relatedCaseTitle = tree.sourceCaseId ? caseTitleById.get(tree.sourceCaseId) : undefined
+    const match = firstMatch(
+      [
+        { label: 'Tree title', value: tree.title },
+        { label: 'Description', value: tree.description },
+        { label: 'Perspective', value: tree.perspective },
+        { label: 'Source', value: tree.source },
+        { label: 'Related case', value: relatedCaseTitle },
+        { label: 'Tags', value: tree.tags.join(', ') },
+        { label: 'Role alignment', value: tree.roleAlignment.join(', ') },
+        { label: 'Cert mapping', value: tree.certMapping.join(', ') },
+        { label: 'MITRE mapping', value: tree.mitreMapping.join(' | ') },
+        { label: 'Nodes', value: tree.nodes.map((node) => `${node.title} ${node.summary ?? ''} ${node.details ?? ''}`).join(' | ') },
+        {
+          label: 'Branches',
+          value: tree.branches
+            .map((branch) => `${branch.label} ${branch.meaning ?? ''} ${branch.conditionNote ?? ''}`)
+            .join(' | '),
+        },
+        { label: 'Report note', value: tree.reportNote },
+        { label: 'Notes', value: tree.notes },
+        { label: 'Safety scope', value: tree.safetyScopeNote },
+      ],
+      query,
+    )
+    if (match) {
+      results.push({
+        id: `atlas:custom:${tree.id}`,
+        type: 'atlas',
+        caseId: tree.id,
+        caseTitle: 'Decision Atlas',
+        itemTitle: tree.title,
+        section: tree.source === 'case-derived' ? 'Case-derived Decision Tree' : 'Custom Decision Tree',
+        snippet: match.snippet,
+      })
+    }
+  }
+
   return results
 }

@@ -92,7 +92,7 @@ export const skillsMatrix: SkillsMatrixRow[] = [
   {
     skill: 'Reusable analyst decision-making',
     whyItMatters: 'Repeatable reasoning paths — evidence, questions, outcomes, documentation — beat ad-hoc triage.',
-    whereDemonstrated: 'Decision Atlas (trees, adversary view, playbooks)',
+    whereDemonstrated: 'Decision Atlas (defensive trees, custom/lab trees, playbooks)',
     exampleCase: 'Suspicious PowerShell tree',
     roles: 'SOC Analyst, Detection Analyst',
   },

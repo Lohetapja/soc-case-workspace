@@ -282,18 +282,17 @@ demonstrated and which case shows it.
 
 ## Decision Atlas
 
-**Decision Atlas** is a curated, static library of reusable analyst reasoning
-paths: for recurring scenarios it shows what evidence matters, which questions
-to ask, what outcomes are plausible, and what should be documented.
+**Decision Atlas** is a local library of reusable analyst reasoning paths and
+private decision canvases: for recurring scenarios it shows what evidence
+matters, which questions to ask, what outcomes are plausible, and what should be
+documented.
 
 First entries included:
 
 - **Defensive Trees** — Suspicious PowerShell, Phishing Email Triage, Password
   Spray / Suspicious Sign-ins.
-- **Adversary View** — Password Spraying and Web Scanning / Intrusion Attempts,
-  written strictly from a **defender visibility and response** perspective. This
-  section explains behavior patterns and telemetry only — it contains **no
-  payloads, commands, or offensive procedures**.
+- **Custom / Lab Trees** — user-authored, local-only editable decision trees
+  for private notes, authorized learning, and case-derived draft reasoning.
 - **Playbooks** — reusable investigation flows for PowerShell,
   phishing-to-execution, and password-spray triage.
 
@@ -301,6 +300,13 @@ Decision Atlas is a thinking aid, not an automated decision engine. It is not
 a hacking tutorial, a playbook automation system, or a replacement for real SOC
 tooling, and entries link back to the synthetic sample cases where the
 reasoning can be applied.
+
+Current tabs are **Defensive Trees**, **Custom / Lab Trees**, and **Playbooks**.
+Custom / Lab Trees are user-authored, local-only editable decision trees,
+including drafts created from analysed cases and editable copies of safe
+defensive examples. They stay in browser `localStorage` unless the user exports
+them. The project does not ship payloads, exploit steps, bypasses, weaponized
+commands, or offensive procedures.
 
 ## Core workflow
 

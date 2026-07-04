@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AllCaseLayouts } from '../utils/graphLayout'
 import { demoCases } from './demoCases'
 import { sampleLibrary } from './sampleLibrary'
+import { createBlankTree } from './customTrees'
 import {
   CASES_SCHEMA_VERSION,
   buildCasesExport,
@@ -72,6 +73,21 @@ describe('case import, export, and bundled samples', () => {
     expect(workspaceSnapshotFilename(snapshot)).toMatch(
       /^soc-case-workspace-case-phishing-to-powershell-execution-\d{4}-\d{2}-\d{2}\.json$/,
     )
+  })
+
+  it('can include custom decision trees in workspace snapshots', () => {
+    const customTree = createBlankTree()
+    const snapshot = buildWorkspaceSnapshot(demoCases, {}, {
+      customDecisionTrees: [customTree],
+      includeCustomDecisionTrees: true,
+    })
+    const parsed = parseWorkspaceImport(snapshot)
+
+    expect(snapshot.customDecisionTrees).toHaveLength(1)
+    expect(parsed.kind).toBe('snapshot')
+    if (parsed.kind === 'snapshot') {
+      expect(parsed.snapshot.customDecisionTrees[0].title).toBe(customTree.title)
+    }
   })
 
   it('can exclude bundled sample cases from a full export', () => {

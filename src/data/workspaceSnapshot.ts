@@ -3,6 +3,7 @@ import type { AllCaseLayouts } from '../utils/graphLayout'
 import { isGraphLayoutsShape } from '../utils/graphLayout'
 import { parseCasesImport } from './casesStore'
 import { sampleLibrary } from './sampleLibrary'
+import { parseTreeImport, type CustomDecisionTree } from './customTrees'
 
 export const WORKSPACE_SNAPSHOT_SCHEMA_VERSION = 1
 
@@ -17,6 +18,7 @@ export interface WorkspaceSnapshot {
   selectedCaseTitles?: string[]
   cases: SocCase[]
   graphLayouts: AllCaseLayouts
+  customDecisionTrees: CustomDecisionTree[]
   appSettings: Record<string, never>
 }
 
@@ -29,6 +31,8 @@ export interface WorkspaceSnapshotOptions {
   selectedCaseIds?: string[]
   includeGraphLayouts?: boolean
   includeDemoCases?: boolean
+  includeCustomDecisionTrees?: boolean
+  customDecisionTrees?: CustomDecisionTree[]
   includeAppSettings?: boolean
 }
 
@@ -58,7 +62,9 @@ export function buildWorkspaceSnapshot(
   const selectedCaseIds = options.selectedCaseIds ?? []
   const includeGraphLayouts = options.includeGraphLayouts ?? true
   const includeDemoCases = options.includeDemoCases ?? true
+  const includeCustomDecisionTrees = options.includeCustomDecisionTrees ?? true
   const includeAppSettings = options.includeAppSettings ?? true
+  const customDecisionTrees = options.customDecisionTrees ?? []
 
   const selectedIdSet = new Set(selectedCaseIds)
   const filteredCases = cases.filter((socCase) => {
@@ -90,6 +96,7 @@ export function buildWorkspaceSnapshot(
     ...selectedMetadata,
     cases: filteredCases,
     graphLayouts: filteredLayouts,
+    customDecisionTrees: includeCustomDecisionTrees ? customDecisionTrees : [],
     appSettings: includeAppSettings ? {} : {},
   }
 }
@@ -109,6 +116,11 @@ export function parseWorkspaceImport(raw: unknown): WorkspaceImport {
     if (!raw.appSettings || typeof raw.appSettings !== 'object' || Array.isArray(raw.appSettings)) {
       throw new Error('Workspace snapshot has invalid app settings data.')
     }
+    const customDecisionTrees =
+      raw.customDecisionTrees === undefined ||
+      (Array.isArray(raw.customDecisionTrees) && raw.customDecisionTrees.length === 0)
+        ? []
+        : parseTreeImport({ trees: raw.customDecisionTrees }, { existingIds: new Set() })
     const exportType = normalizeExportType(raw.exportType)
     const selectedCaseIds = parseOptionalStringArray(raw.selectedCaseIds, 'selectedCaseIds')
     const selectedCaseTitles = parseOptionalStringArray(raw.selectedCaseTitles, 'selectedCaseTitles')
@@ -124,6 +136,7 @@ export function parseWorkspaceImport(raw: unknown): WorkspaceImport {
         ...(selectedCaseTitles ? { selectedCaseTitles } : {}),
         cases,
         graphLayouts: raw.graphLayouts,
+        customDecisionTrees,
         appSettings: {},
       },
     }

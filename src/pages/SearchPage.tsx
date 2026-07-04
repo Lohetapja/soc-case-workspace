@@ -3,10 +3,11 @@ import { useCases } from '../hooks/useCases'
 import {
   MIN_QUERY_LENGTH,
   SEARCH_GROUPS,
-  searchAtlas,
   searchCases,
+  searchDecisionAtlas,
   type SearchResult,
 } from '../utils/caseSearch'
+import { loadCustomTrees } from '../data/customTrees'
 
 interface SearchPageProps {
   onOpenCase: (id: string) => void
@@ -50,7 +51,7 @@ export function SearchPage({ onOpenCase, onOpenAtlas }: SearchPageProps) {
   const active = trimmed.length >= MIN_QUERY_LENGTH
 
   const results = useMemo(
-    () => [...searchCases(cases, query), ...searchAtlas(query)],
+    () => [...searchCases(cases, query), ...searchDecisionAtlas(query, cases, loadCustomTrees())],
     [cases, query],
   )
   const grouped = useMemo(

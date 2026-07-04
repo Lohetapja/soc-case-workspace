@@ -192,6 +192,12 @@ in-browser; `npm run build` passes.
 
 ## Post-MVP
 
+- Done: Decision Atlas editable local trees. Decision Atlas now keeps seeded
+  Defensive Trees and Playbooks separate from local-only Custom / Lab Trees.
+  Custom trees can be created manually, drafted from analysed cases, edited as
+  structured nodes/branches, rendered visually, imported/exported as JSON, and
+  found through local search.
+
 - ☑ **Data management (Settings)** — Export cases as a versioned JSON backup,
   Import (validate + replace, with confirmation), Reset demo data, and Clear local
   data. `src/pages/SettingsPage.tsx` + helpers in `src/data/casesStore.ts`.

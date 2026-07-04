@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SocCase } from '../types'
 import { demoCases } from '../data/demoCases'
-import { MIN_QUERY_LENGTH, searchAtlas, searchCases } from './caseSearch'
+import { createBlankTree, createTreeFromCase } from '../data/customTrees'
+import { MIN_QUERY_LENGTH, searchAtlas, searchCases, searchDecisionAtlas } from './caseSearch'
 
 const sample = demoCases[0]
 
@@ -75,13 +76,41 @@ describe('searchCases', () => {
 
   it('finds Decision Atlas entries by title, cert, and content', () => {
     expect(searchAtlas('')).toEqual([])
-    const byTitle = searchAtlas('Suspicious PowerShell')
+    const byTitle = searchDecisionAtlas('Suspicious PowerShell', demoCases)
     expect(byTitle.some((r) => r.type === 'atlas')).toBe(true)
-    const byCert = searchAtlas('SC-200')
+    const byCert = searchDecisionAtlas('SC-200', demoCases)
     expect(byCert.length).toBeGreaterThan(0)
     expect(byCert.every((r) => r.type === 'atlas')).toBe(true)
-    const bySpray = searchAtlas('password spray')
+    const bySpray = searchDecisionAtlas('password spray', demoCases)
     expect(bySpray.some((r) => r.itemTitle.toLowerCase().includes('password spray'))).toBe(true)
+  })
+
+  it('finds custom and case-derived Decision Atlas trees', () => {
+    const customTree = {
+      ...createBlankTree(),
+      title: 'Private containment reasoning',
+      tags: ['containment'],
+      nodes: [
+        { id: 'node-root', type: 'root' as const, title: 'Private containment reasoning' },
+        { id: 'node-decision', type: 'decision' as const, title: 'Is endpoint isolation justified?' },
+      ],
+      branches: [
+        {
+          id: 'branch-supported',
+          fromNodeId: 'node-root',
+          toNodeId: 'node-decision',
+          label: 'Evidence supports containment',
+        },
+      ],
+      reportNote: 'Containment decision note',
+    }
+    const caseDerived = createTreeFromCase(demoCases[0])
+
+    const customResults = searchDecisionAtlas('containment decision', demoCases, [customTree, caseDerived])
+    expect(customResults.some((result) => result.section === 'Custom Decision Tree')).toBe(true)
+
+    const derivedResults = searchDecisionAtlas(demoCases[0].title, demoCases, [caseDerived])
+    expect(derivedResults.some((result) => result.section === 'Case-derived Decision Tree')).toBe(true)
   })
 
   it('returns no results for text that does not exist', () => {

@@ -1,0 +1,703 @@
+import type { SocCase } from '../types'
+import { readJSON, removeKey, writeJSON } from '../utils/storage'
+import { reviewCaseQuality } from '../utils/caseQuality'
+import type { AtlasVisualTree, DecisionAtlasEntry } from './decisionAtlas'
+
+/**
+ * Custom / Lab decision trees: local-only, user-authored decision canvases.
+ *
+ * Safety boundary: these are private notes stored in this browser's localStorage.
+ * Nothing is uploaded, executed, or shared. The project ships no payloads,
+ * exploit steps, bypasses, or offensive procedures.
+ */
+
+export type CustomTreePerspective = 'defensive' | 'authorized-lab' | 'custom'
+export type CustomTreeSource = 'manual' | 'case-derived'
+export type CustomNodeType = 'root' | 'evidence' | 'decision' | 'branch' | 'outcome' | 'action' | 'note'
+
+export interface CustomDecisionNode {
+  id: string
+  type: CustomNodeType
+  title: string
+  summary?: string
+  details?: string
+  evidenceRefs?: string[]
+  caseRefs?: string[]
+  x?: number
+  y?: number
+}
+
+export interface CustomDecisionBranch {
+  id: string
+  fromNodeId: string
+  toNodeId: string
+  label: string
+  meaning?: string
+  conditionNote?: string
+}
+
+export interface CustomDecisionTree {
+  id: string
+  title: string
+  description: string
+  perspective: CustomTreePerspective
+  source: CustomTreeSource
+  sourceCaseId?: string
+  tags: string[]
+  roleAlignment: string[]
+  certMapping: string[]
+  mitreMapping: string[]
+  nodes: CustomDecisionNode[]
+  branches: CustomDecisionBranch[]
+  notes: string
+  reportNote: string
+  safetyScopeNote: string
+  createdAt: string
+  updatedAt: string
+}
+
+export const CUSTOM_TREE_PERSPECTIVE_LABELS: Record<CustomTreePerspective, string> = {
+  defensive: 'Defensive',
+  'authorized-lab': 'Authorized Lab',
+  custom: 'Custom',
+}
+
+export const CUSTOM_NODE_TYPE_LABELS: Record<CustomNodeType, string> = {
+  root: 'Root',
+  evidence: 'Evidence',
+  decision: 'Decision',
+  branch: 'Branch',
+  outcome: 'Outcome',
+  action: 'Action',
+  note: 'Note',
+}
+
+export const CUSTOM_LAB_SAFETY_TEXT =
+  'Custom / Lab Trees are local-only user-authored decision canvases for authorized learning, private notes, and internal reasoning templates. The project does not provide payloads, exploit steps, bypasses, or offensive procedures. Nothing is uploaded, executed, or shared.'
+
+export const CUSTOM_TREE_EXPORT_WARNING =
+  'Custom decision trees may contain user-entered sensitive content. Review before sharing exported files.'
+
+const DEFAULT_SAFETY_NOTE =
+  'Local-only, user-authored notes for authorized learning and private reasoning. Nothing is uploaded, executed, or shared. No offensive procedures are provided by the project.'
+
+const STORAGE_KEY = 'soc-case-workspace:custom-trees'
+export const CUSTOM_TREE_SCHEMA_VERSION = 1
+
+const VALID_PERSPECTIVES: CustomTreePerspective[] = ['defensive', 'authorized-lab', 'custom']
+const VALID_NODE_TYPES: CustomNodeType[] = ['root', 'evidence', 'decision', 'branch', 'outcome', 'action', 'note']
+
+let idCounter = 0
+function generateId(prefix: string): string {
+  idCounter += 1
+  return `${prefix}-${Date.now().toString(36)}-${idCounter.toString(36)}`
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String).map((entry) => entry.trim()).filter(Boolean) : []
+}
+
+function cleanText(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback
+}
+
+function touch(tree: CustomDecisionTree): CustomDecisionTree {
+  return { ...tree, updatedAt: new Date().toISOString() }
+}
+
+// ---- Storage ----
+
+export function loadCustomTrees(): CustomDecisionTree[] {
+  const stored = readJSON<unknown>(STORAGE_KEY, [])
+  if (!Array.isArray(stored)) return []
+  return stored
+    .map((entry) => normalizeImportedTree(entry, { regenerateId: false }))
+    .filter((entry): entry is CustomDecisionTree => Boolean(entry))
+}
+
+export function saveCustomTrees(trees: CustomDecisionTree[]): void {
+  writeJSON(STORAGE_KEY, trees)
+}
+
+export function clearCustomTrees(): void {
+  removeKey(STORAGE_KEY)
+}
+
+// ---- Validation ----
+
+export function isValidTreeShape(value: unknown): value is CustomDecisionTree {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const tree = value as Record<string, unknown>
+  return (
+    typeof tree.id === 'string' &&
+    typeof tree.title === 'string' &&
+    Array.isArray(tree.nodes) &&
+    Array.isArray(tree.branches) &&
+    typeof tree.createdAt === 'string' &&
+    typeof tree.updatedAt === 'string'
+  )
+}
+
+/** Normalize a possibly-partial imported tree into a safe, complete text/data shape. */
+export function normalizeImportedTree(
+  raw: unknown,
+  opts: { regenerateId: boolean },
+): CustomDecisionTree | null {
+  if (!isValidTreeShape(raw)) return null
+  const now = new Date().toISOString()
+  const tree = raw as Partial<CustomDecisionTree>
+
+  const nodes = (tree.nodes ?? [])
+    .filter((node): node is CustomDecisionNode => Boolean(node) && typeof node.id === 'string')
+    .map((node) => ({
+      id: String(node.id),
+      type: VALID_NODE_TYPES.includes(node.type) ? node.type : 'note',
+      title: cleanText(node.title, 'Untitled node').slice(0, 180) || 'Untitled node',
+      summary: cleanText(node.summary) || undefined,
+      details: cleanText(node.details) || undefined,
+      evidenceRefs: stringArray(node.evidenceRefs),
+      caseRefs: stringArray(node.caseRefs),
+      x: typeof node.x === 'number' ? node.x : undefined,
+      y: typeof node.y === 'number' ? node.y : undefined,
+    }))
+
+  const nodeIds = new Set(nodes.map((node) => node.id))
+  const branches = (tree.branches ?? [])
+    .filter((branch): branch is CustomDecisionBranch => Boolean(branch) && typeof branch.id === 'string')
+    .map((branch) => ({
+      id: String(branch.id),
+      fromNodeId: cleanText(branch.fromNodeId),
+      toNodeId: cleanText(branch.toNodeId),
+      label: cleanText(branch.label, 'Branch').slice(0, 120) || 'Branch',
+      meaning: cleanText(branch.meaning) || undefined,
+      conditionNote: cleanText(branch.conditionNote) || undefined,
+    }))
+    .filter((branch) => branch.fromNodeId || branch.toNodeId || nodeIds.size === 0)
+
+  return {
+    id: opts.regenerateId ? generateId('ctree') : String(tree.id),
+    title: cleanText(tree.title, 'Untitled tree').slice(0, 200) || 'Untitled tree',
+    description: cleanText(tree.description),
+    perspective: VALID_PERSPECTIVES.includes(tree.perspective as CustomTreePerspective)
+      ? (tree.perspective as CustomTreePerspective)
+      : 'custom',
+    source: tree.source === 'case-derived' ? 'case-derived' : 'manual',
+    sourceCaseId: cleanText(tree.sourceCaseId) || undefined,
+    tags: stringArray(tree.tags),
+    roleAlignment: stringArray(tree.roleAlignment),
+    certMapping: stringArray(tree.certMapping),
+    mitreMapping: stringArray(tree.mitreMapping),
+    nodes,
+    branches,
+    notes: cleanText(tree.notes),
+    reportNote: cleanText(tree.reportNote),
+    safetyScopeNote: cleanText(tree.safetyScopeNote) || DEFAULT_SAFETY_NOTE,
+    createdAt: cleanText(tree.createdAt, now),
+    updatedAt: now,
+  }
+}
+
+// ---- CRUD builders (pure; caller persists) ----
+
+export function createBlankTree(): CustomDecisionTree {
+  const now = new Date().toISOString()
+  const rootId = generateId('node')
+  return {
+    id: generateId('ctree'),
+    title: 'New decision tree',
+    description: '',
+    perspective: 'defensive',
+    source: 'manual',
+    tags: [],
+    roleAlignment: [],
+    certMapping: [],
+    mitreMapping: [],
+    nodes: [
+      {
+        id: rootId,
+        type: 'root',
+        title: 'Scenario / alert name',
+        summary: 'Describe the situation this tree helps triage.',
+      },
+    ],
+    branches: [],
+    notes: '',
+    reportNote: '',
+    safetyScopeNote: DEFAULT_SAFETY_NOTE,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export function duplicateTree(tree: CustomDecisionTree): CustomDecisionTree {
+  const now = new Date().toISOString()
+  const idMap = new Map<string, string>()
+  const nodes = tree.nodes.map((node) => {
+    const id = generateId('node')
+    idMap.set(node.id, id)
+    return { ...node, id }
+  })
+  const branches = tree.branches.map((branch) => ({
+    ...branch,
+    id: generateId('branch'),
+    fromNodeId: idMap.get(branch.fromNodeId) ?? branch.fromNodeId,
+    toNodeId: idMap.get(branch.toNodeId) ?? branch.toNodeId,
+  }))
+  return {
+    ...tree,
+    id: generateId('ctree'),
+    title: `${tree.title} (copy)`,
+    source: 'manual',
+    sourceCaseId: undefined,
+    nodes,
+    branches,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export function createTreeFromAtlasEntry(entry: DecisionAtlasEntry): CustomDecisionTree {
+  const now = new Date().toISOString()
+  const rootId = generateId('node')
+  const evidenceId = generateId('node')
+  const nodes: CustomDecisionNode[] = [
+    {
+      id: rootId,
+      type: 'root',
+      title: entry.visualTree?.start.label ?? entry.title,
+      summary: entry.visualTree?.start.summary ?? entry.summary,
+    },
+    {
+      id: evidenceId,
+      type: 'evidence',
+      title: entry.visualTree?.evidence.title ?? 'Evidence to collect',
+      details: entry.evidenceNeeded.map((item) => `${item.name}: ${item.whyItMatters}`).join('\n'),
+    },
+  ]
+  const branches: CustomDecisionBranch[] = [
+    {
+      id: generateId('branch'),
+      fromNodeId: rootId,
+      toNodeId: evidenceId,
+      label: 'Collect evidence',
+      meaning: 'Start with the evidence checklist before deciding.',
+    },
+  ]
+
+  const sourceNodes = entry.visualTree?.nodes ?? []
+  let previousId = evidenceId
+  for (const sourceNode of sourceNodes) {
+    const nextId = generateId('node')
+    const nodeType: CustomNodeType =
+      sourceNode.type === 'outcome' ? 'outcome' : sourceNode.type === 'action' ? 'action' : 'decision'
+    nodes.push({
+      id: nextId,
+      type: nodeType,
+      title: sourceNode.title,
+      summary: sourceNode.description,
+      details: sourceNode.nextAction,
+    })
+    if (nodeType === 'decision') {
+      branches.push({
+        id: generateId('branch'),
+        fromNodeId: previousId,
+        toNodeId: nextId,
+        label: 'Next decision',
+        meaning: 'Continue the seeded defensive reasoning path.',
+      })
+      for (const branch of sourceNode.branches ?? []) {
+        branches.push({
+          id: generateId('branch'),
+          fromNodeId: nextId,
+          toNodeId: nextId,
+          label: branch.label,
+          meaning: branch.meaning,
+        })
+      }
+      previousId = nextId
+    } else {
+      branches.push({
+        id: generateId('branch'),
+        fromNodeId: previousId,
+        toNodeId: nextId,
+        label: 'Possible outcome',
+        meaning: 'Seeded defensive outcome. Edit this branch for your local reasoning.',
+      })
+    }
+  }
+
+  return {
+    id: generateId('ctree'),
+    title: `${entry.title} (editable copy)`,
+    description: `Editable local copy of the seeded defensive tree: ${entry.summary}`,
+    perspective: 'defensive',
+    source: 'manual',
+    tags: ['seeded-defensive-copy'],
+    roleAlignment: [...entry.roleAlignment],
+    certMapping: [...entry.certMapping],
+    mitreMapping: [...entry.mitre],
+    nodes,
+    branches,
+    notes: 'Review and adapt this local copy for your own authorized analysis notes.',
+    reportNote: entry.reportNote,
+    safetyScopeNote: DEFAULT_SAFETY_NOTE,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export const newNodeId = () => generateId('node')
+export const newBranchId = () => generateId('branch')
+export const updateTreeTimestamp = touch
+
+// ---- Completeness warnings ----
+
+export function treeWarnings(tree: CustomDecisionTree): string[] {
+  const warnings: string[] = []
+  const nodeIds = new Set(tree.nodes.map((node) => node.id))
+  if (!tree.nodes.some((node) => node.type === 'root')) warnings.push('No root node yet.')
+  if (!tree.nodes.some((node) => node.type === 'outcome' || node.type === 'action')) {
+    warnings.push('This tree has no outcome nodes.')
+  }
+  for (const branch of tree.branches) {
+    if (!nodeIds.has(branch.fromNodeId) || !nodeIds.has(branch.toNodeId)) {
+      warnings.push(`This branch has no target: ${branch.label}.`)
+    }
+  }
+  const connected = new Set<string>()
+  for (const branch of tree.branches) {
+    if (nodeIds.has(branch.fromNodeId)) connected.add(branch.fromNodeId)
+    if (nodeIds.has(branch.toNodeId)) connected.add(branch.toNodeId)
+  }
+  const disconnected = tree.nodes.filter(
+    (node) => node.type !== 'root' && tree.branches.length > 0 && !connected.has(node.id),
+  )
+  if (disconnected.length > 0) {
+    warnings.push('This tree has disconnected nodes.')
+  }
+  return [...new Set(warnings)]
+}
+
+// ---- Create-from-case (draft mapper) ----
+
+const GENERIC_BRANCH_LABELS = [
+  'Evidence supports this',
+  'Evidence weak / missing',
+  'Benign explanation possible',
+  'Needs more evidence',
+]
+
+/**
+ * Build an editable draft tree from an analysed case. This is a generated
+ * structure based on case data, not an automatic conclusion. The analyst must
+ * review and validate it before relying on it.
+ */
+export function createTreeFromCase(socCase: SocCase): CustomDecisionTree {
+  const now = new Date().toISOString()
+  const nodes: CustomDecisionNode[] = []
+  const branches: CustomDecisionBranch[] = []
+
+  const rootId = generateId('node')
+  nodes.push({
+    id: rootId,
+    type: 'root',
+    title: socCase.title,
+    summary: socCase.summary || 'Draft from case data. Review before using.',
+    caseRefs: [socCase.id],
+  })
+
+  const evidenceLines = [
+    ...socCase.evidence.map((evidence) => `Evidence: ${evidence.title}`),
+    ...(socCase.logSources ?? []).map((source) => `Log source: ${source.name}`),
+    ...socCase.affectedEntities.map((entity) => `Entity: ${entity.value}`),
+    ...(socCase.queries ?? []).map((query) => `Query hint: ${query.title}`),
+    ...(socCase.vulnerabilities ?? []).map((vulnerability) => `Vulnerability: ${vulnerability.name}`),
+  ]
+  const evidenceId = generateId('node')
+  nodes.push({
+    id: evidenceId,
+    type: 'evidence',
+    title: 'Collect first evidence',
+    summary: 'Evidence available in the case. Confirm each item still supports the reasoning.',
+    details: evidenceLines.length ? evidenceLines.join('\n') : 'No evidence recorded in the case yet.',
+    evidenceRefs: socCase.evidence.map((evidence) => evidence.id),
+    caseRefs: [socCase.id],
+  })
+  branches.push({
+    id: generateId('branch'),
+    fromNodeId: rootId,
+    toNodeId: evidenceId,
+    label: 'Start',
+    meaning: 'Begin with the available case evidence.',
+  })
+
+  const qualityQuestions = reviewCaseQuality(socCase).checks
+    .filter((check) => check.status !== 'pass')
+    .slice(0, 4)
+    .map((check) => `Resolve quality gap: ${check.title}`)
+  const openQuestions = socCase.analystQuestions
+    .filter((question) => question.status === 'open')
+    .map((question) => question.question)
+  const answeredQuestions = socCase.analystQuestions
+    .filter((question) => question.status !== 'open')
+    .map((question) => `Was this decision validated: ${question.question}`)
+  const draftFindings = socCase.findings
+    .filter((finding) => finding.status !== 'confirmed' && finding.status !== 'rejected')
+    .map((finding) => `Can we confirm: ${finding.title}?`)
+
+  const decisionSources = [
+    ...openQuestions,
+    ...draftFindings,
+    ...qualityQuestions,
+    ...answeredQuestions,
+  ].slice(0, 7)
+
+  const decisionNodes: CustomDecisionNode[] = (decisionSources.length ? decisionSources : [
+    'Does the evidence support the leading hypothesis?',
+  ]).map((question) => ({
+    id: generateId('node'),
+    type: 'decision',
+    title: question,
+    summary: 'Draft decision point based on case data. Analyst must validate the branches.',
+    caseRefs: [socCase.id],
+  }))
+  nodes.push(...decisionNodes)
+
+  let previousId = evidenceId
+  decisionNodes.forEach((node, index) => {
+    branches.push({
+      id: generateId('branch'),
+      fromNodeId: previousId,
+      toNodeId: node.id,
+      label: index === 0 ? 'Then ask' : 'Next question',
+      meaning: 'Follow the draft reasoning sequence and edit as needed.',
+    })
+    previousId = node.id
+  })
+
+  const outcomeNodes: CustomDecisionNode[] = socCase.findings.slice(0, 4).map((finding) => ({
+    id: generateId('node'),
+    type: 'outcome',
+    title: finding.title,
+    summary: finding.description,
+    caseRefs: [socCase.id],
+  }))
+
+  if (socCase.closure?.verdict) {
+    outcomeNodes.push({
+      id: generateId('node'),
+      type: 'outcome',
+      title: `Classification: ${socCase.closure.verdict.replace(/_/g, ' ')}`,
+      summary: socCase.closure.rationale,
+      caseRefs: [socCase.id],
+    })
+  }
+
+  if (outcomeNodes.length === 0) {
+    outcomeNodes.push(
+      {
+        id: generateId('node'),
+        type: 'outcome',
+        title: 'Benign / explained',
+        summary: 'Evidence supports a benign explanation.',
+      },
+      {
+        id: generateId('node'),
+        type: 'outcome',
+        title: 'Suspicious but incomplete',
+        summary: 'Risk factors exist, but confirming evidence is incomplete.',
+      },
+      {
+        id: generateId('node'),
+        type: 'outcome',
+        title: 'Likely malicious execution',
+        summary: 'Multiple evidence points align and support escalation.',
+      },
+      {
+        id: generateId('node'),
+        type: 'outcome',
+        title: 'Confirmed malicious',
+        summary: 'Use only when independent evidence supports the conclusion.',
+      },
+    )
+  }
+
+  nodes.push(...outcomeNodes)
+  outcomeNodes.forEach((outcome, index) => {
+    branches.push({
+      id: generateId('branch'),
+      fromNodeId: decisionNodes[decisionNodes.length - 1].id,
+      toNodeId: outcome.id,
+      label: GENERIC_BRANCH_LABELS[index % GENERIC_BRANCH_LABELS.length],
+      meaning: 'Generic draft branch. Replace with the real validated decision logic.',
+    })
+  })
+
+  const reportBits = [
+    socCase.businessSummary,
+    socCase.findings[0]?.title ? `Leading finding: ${socCase.findings[0].title}.` : '',
+    socCase.recommendations[0]?.title ? `Recommendation: ${socCase.recommendations[0].title}.` : '',
+    socCase.closure?.rationale,
+  ].filter(Boolean)
+
+  return {
+    id: generateId('ctree'),
+    title: `Draft from case: ${socCase.title}`,
+    description:
+      'Generated structure based on case data. Review before using. Analyst must validate every node and branch.',
+    perspective: 'defensive',
+    source: 'case-derived',
+    sourceCaseId: socCase.id,
+    tags: ['case-derived', 'draft', 'review-before-using'],
+    roleAlignment: socCase.portfolio?.roleAlignment ?? [],
+    certMapping: [],
+    mitreMapping: socCase.mitreMappings.map((mapping) => `${mapping.techniqueId} ${mapping.techniqueName}`),
+    nodes,
+    branches,
+    notes: 'Draft from case. Generated structure based on case data; analyst must validate before using.',
+    reportNote: reportBits.join(' ') || 'Add report wording for this decision tree after review.',
+    safetyScopeNote: DEFAULT_SAFETY_NOTE,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+// ---- Visual conversion ----
+
+export function customTreeToVisualTree(tree: CustomDecisionTree): AtlasVisualTree {
+  const root = tree.nodes.find((node) => node.type === 'root') ?? tree.nodes[0]
+  const evidenceNodes = tree.nodes.filter((node) => node.type === 'evidence')
+  const nodeById = new Map(tree.nodes.map((node) => [node.id, node]))
+  const outgoing = new Map<string, CustomDecisionBranch[]>()
+  for (const branch of tree.branches) {
+    outgoing.set(branch.fromNodeId, [...(outgoing.get(branch.fromNodeId) ?? []), branch])
+  }
+
+  return {
+    start: {
+      label: root?.title || tree.title,
+      summary: root?.summary || tree.description || 'Custom decision tree.',
+    },
+    evidence: {
+      title: evidenceNodes[0]?.title || 'Evidence / context',
+      items: evidenceNodes.length
+        ? evidenceNodes.map((node) => [node.title, node.summary, node.details].filter(Boolean).join(' - '))
+        : ['Add evidence nodes to describe what must be checked.'],
+    },
+    nodes: tree.nodes
+      .filter((node) => node.type !== 'root' && node.type !== 'evidence')
+      .map((node) => ({
+        id: node.id,
+        type: node.type === 'outcome' ? 'outcome' : node.type === 'action' ? 'action' : 'question',
+        title: node.title,
+        description: [node.summary, node.details].filter(Boolean).join('\n\n') || undefined,
+        evidenceToCheck: node.evidenceRefs,
+        nextAction: node.type === 'outcome' || node.type === 'action' ? node.details || node.summary : undefined,
+        branches: (outgoing.get(node.id) ?? []).map((branch) => {
+          const target = nodeById.get(branch.toNodeId)
+          return {
+            label: branch.label || 'Branch',
+            meaning: [branch.meaning, branch.conditionNote, target ? `Target: ${target.title}` : 'Target missing.']
+              .filter(Boolean)
+              .join(' '),
+            targetId: branch.toNodeId,
+          }
+        }),
+      })),
+    confidenceReminder:
+      tree.safetyScopeNote ||
+      'Review the tree before using it. Custom trees are local text/data and are never executed.',
+  }
+}
+
+// ---- Import / export ----
+
+export interface CustomTreeExport {
+  schemaVersion: number
+  exportedAt: string
+  kind: 'single-tree' | 'tree-library'
+  warning: string
+  trees: CustomDecisionTree[]
+}
+
+export function buildTreeExport(tree: CustomDecisionTree): CustomTreeExport {
+  return {
+    schemaVersion: CUSTOM_TREE_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    kind: 'single-tree',
+    warning: CUSTOM_TREE_EXPORT_WARNING,
+    trees: [tree],
+  }
+}
+
+export function buildLibraryExport(trees: CustomDecisionTree[]): CustomTreeExport {
+  return {
+    schemaVersion: CUSTOM_TREE_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    kind: 'tree-library',
+    warning: CUSTOM_TREE_EXPORT_WARNING,
+    trees,
+  }
+}
+
+export function treeExportFilename(tree?: CustomDecisionTree): string {
+  const date = new Date().toISOString().slice(0, 10)
+  if (!tree) return `soc-decision-trees-${date}.json`
+  const slug =
+    tree.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      .slice(0, 50) || 'tree'
+  return `soc-decision-tree-${slug}-${date}.json`
+}
+
+/** Parse and normalize imported JSON. Throws a friendly error on invalid shape. */
+export function parseTreeImport(parsed: unknown, opts: { existingIds: Set<string> }): CustomDecisionTree[] {
+  if (
+    parsed &&
+    typeof parsed === 'object' &&
+    'schemaVersion' in parsed &&
+    typeof (parsed as { schemaVersion?: unknown }).schemaVersion !== 'number'
+  ) {
+    throw new Error('Decision-tree export is missing a numeric schemaVersion.')
+  }
+
+  const rawTrees = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === 'object' && Array.isArray((parsed as { trees?: unknown }).trees)
+      ? (parsed as { trees: unknown[] }).trees
+      : isValidTreeShape(parsed)
+        ? [parsed]
+        : null
+
+  if (!rawTrees) {
+    throw new Error('This file does not look like a decision-tree export (no trees found).')
+  }
+
+  const imported: CustomDecisionTree[] = []
+  const ids = new Set(opts.existingIds)
+  for (const raw of rawTrees) {
+    const regenerate = isValidTreeShape(raw) && ids.has(raw.id)
+    const tree = normalizeImportedTree(raw, { regenerateId: regenerate })
+    if (tree) {
+      if (ids.has(tree.id)) {
+        const regenerated = normalizeImportedTree(tree, { regenerateId: true })
+        if (regenerated) imported.push(regenerated)
+        if (regenerated) ids.add(regenerated.id)
+      } else {
+        imported.push(tree)
+        ids.add(tree.id)
+      }
+    }
+  }
+  if (imported.length === 0) {
+    throw new Error('No valid decision trees were found in this file.')
+  }
+  return imported
+}
+
+export function mergeCustomTrees(current: CustomDecisionTree[], imported: CustomDecisionTree[]): CustomDecisionTree[] {
+  const normalized = parseTreeImport({ trees: imported }, { existingIds: new Set(current.map((tree) => tree.id)) })
+  return [...normalized, ...current]
+}

@@ -14,6 +14,13 @@ import {
   replaceAllGraphLayouts,
 } from '../utils/graphLayout'
 import {
+  CUSTOM_TREE_EXPORT_WARNING,
+  clearCustomTrees,
+  loadCustomTrees,
+  mergeCustomTrees,
+  saveCustomTrees,
+} from '../data/customTrees'
+import {
   buildWorkspaceSnapshot,
   parseWorkspaceImport,
   workspaceSnapshotFilename,
@@ -44,6 +51,7 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
   )
   const [includeGraphLayouts, setIncludeGraphLayouts] = useState(true)
   const [includeDemoCases, setIncludeDemoCases] = useState(true)
+  const [includeCustomDecisionTrees, setIncludeCustomDecisionTrees] = useState(true)
   const [includeAppSettings, setIncludeAppSettings] = useState(true)
 
   const selectedExportIds = useMemo(() => {
@@ -74,6 +82,8 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
         selectedCaseIds: selectedExportIds,
         includeGraphLayouts,
         includeDemoCases,
+        includeCustomDecisionTrees,
+        customDecisionTrees: loadCustomTrees(),
         includeAppSettings,
       })
       if (snapshot.cases.length === 0) {
@@ -92,7 +102,9 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
       anchor.click()
       document.body.removeChild(anchor)
       URL.revokeObjectURL(url)
-      setMessage(`Export started: ${filename} (${snapshot.cases.length} case${snapshot.cases.length === 1 ? '' : 's'}).`)
+      setMessage(
+        `Export started: ${filename} (${snapshot.cases.length} case${snapshot.cases.length === 1 ? '' : 's'}, ${snapshot.customDecisionTrees.length} custom decision tree${snapshot.customDecisionTrees.length === 1 ? '' : 's'}). ${CUSTOM_TREE_EXPORT_WARNING}`,
+      )
     } catch {
       setError('Could not create the workspace snapshot. Your local data was not changed.')
     }
@@ -124,7 +136,7 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
         if (imported.kind === 'snapshot') {
           if (imported.snapshot.exportType === 'whole-workspace') {
             const ok = window.confirm(
-              `Replace the current workspace with ${importedCases.length} case(s) and saved graph layouts from "${file.name}"? This cannot be undone.`,
+              `Replace the current workspace with ${importedCases.length} case(s), saved graph layouts, and ${imported.snapshot.customDecisionTrees.length} custom decision tree(s) from "${file.name}"? This cannot be undone.`,
             )
             if (!ok) {
               setMessage('Import canceled. Your current workspace was not changed.')
@@ -132,9 +144,10 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
             }
             persistCases(importedCases)
             replaceAllGraphLayouts(imported.snapshot.graphLayouts)
+            saveCustomTrees(imported.snapshot.customDecisionTrees)
           } else {
             const ok = window.confirm(
-              `Add or merge ${importedCases.length} selected case(s) from "${file.name}" into the current workspace? Cases with matching IDs will be replaced.`,
+              `Add or merge ${importedCases.length} selected case(s) and ${imported.snapshot.customDecisionTrees.length} custom decision tree(s) from "${file.name}" into the current workspace? Cases with matching IDs will be replaced; duplicate tree IDs are imported as new local copies.`,
             )
             if (!ok) {
               setMessage('Import canceled. Your current workspace was not changed.')
@@ -145,6 +158,7 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
               ...loadAllGraphLayouts(),
               ...imported.snapshot.graphLayouts,
             })
+            saveCustomTrees(mergeCustomTrees(loadCustomTrees(), imported.snapshot.customDecisionTrees))
           }
         } else {
           if (importedCases.length === 1) {
@@ -212,6 +226,7 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
 
     clearStoredCases()
     clearAllGraphLayouts()
+    clearCustomTrees()
     clearStorageWarning()
     setStorageWarning(null)
     setMessage('Local data cleared. Reloading with fresh demo cases...')
@@ -249,6 +264,8 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
           <p className="data-management__safety">
             This project is designed for synthetic, sanitized, or training data. Do not import or
             export real sensitive investigation data into a public or shared browser environment.
+            Custom decision trees may contain user-entered sensitive notes; review exported files
+            before sharing them.
           </p>
         </div>
 
@@ -349,6 +366,14 @@ export function SettingsPage({ appearance }: SettingsPageProps) {
                     onChange={(event) => setIncludeDemoCases(event.target.checked)}
                   />
                   <span>Include demo/sample cases</span>
+                </label>
+                <label className="export-options__check">
+                  <input
+                    type="checkbox"
+                    checked={includeCustomDecisionTrees}
+                    onChange={(event) => setIncludeCustomDecisionTrees(event.target.checked)}
+                  />
+                  <span>Include custom decision trees</span>
                 </label>
                 <label className="export-options__check">
                   <input

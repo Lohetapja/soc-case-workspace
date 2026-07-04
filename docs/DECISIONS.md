@@ -232,3 +232,28 @@ flags.
 frontend-only, browser-first, and human-led. Guidance is not generated, no
 external APIs are called, and lab metadata remains optional case context rather
 than a separate storage system.
+
+---
+
+## ADR-0013 - Local custom decision-tree library
+**Date:** 2026-07-04 - **Status:** Accepted
+
+**Context:** Decision Atlas started as a seeded reasoning library. Users now
+need it to grow from their own analysed cases without turning the app into a
+cloud service, automation engine, or offensive training platform.
+
+**Decision:** Add editable Custom / Lab Trees as browser-local, user-authored
+JSON stored in `localStorage` under a separate key. Seeded Defensive Trees and
+Playbooks remain read-only source material; users may duplicate safe defensive
+trees into their private custom library. Case-derived trees are generated only as
+draft structure from existing `SocCase` data and must be reviewed by the analyst.
+
+Custom / Lab Trees are imported/exported as JSON text/data only. They may also
+be included in workspace snapshots behind an explicit export option. No backend,
+auth, cloud sync, live integrations, execution, public sharing, payload examples,
+exploit steps, bypass instructions, or weaponized commands are added.
+
+**Consequences:** The tree library can grow as the user's local case library
+grows while preserving the local-first architecture. The trade-off is the same as
+other browser storage: custom trees are per-browser, user-managed, and may
+contain sensitive user-entered notes if the user chooses to write them.
