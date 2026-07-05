@@ -16,22 +16,36 @@ import {
  * drag/drop, nothing executed). Clicking a node selects it for the inspector.
  */
 
-const PAD = 28
+const PAD = 32
+const ZOOM_MIN = 0.5
+const ZOOM_MAX = 1.5
+/** Fit never shrinks below this, so trees stay readable rather than tiny. */
+const FIT_FLOOR = 0.7
 
 function nodeModifier(node: { type: string; title: string }): string {
   if (node.type === 'outcome') return `ctree-node--outcome-${outcomeTone(node.title)}`
   return `ctree-node--${node.type}`
 }
 
+export interface CustomTreeCanvasProps {
+  tree: CustomDecisionTree
+  selectedNodeId: string | null
+  onSelectNode: (id: string) => void
+  onAddNode?: () => void
+  onAddBranch?: () => void
+  onDuplicate?: () => void
+  onDelete?: () => void
+}
+
 export function CustomTreeCanvas({
   tree,
   selectedNodeId,
   onSelectNode,
-}: {
-  tree: CustomDecisionTree
-  selectedNodeId: string | null
-  onSelectNode: (id: string) => void
-}) {
+  onAddNode,
+  onAddBranch,
+  onDuplicate,
+  onDelete,
+}: CustomTreeCanvasProps) {
   const layout = useMemo(() => layoutCustomTree(tree), [tree])
   const scrollRef = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
@@ -39,19 +53,27 @@ export function CustomTreeCanvas({
   const innerWidth = layout.width + PAD * 2
   const innerHeight = layout.height + PAD * 2
 
+  const clamp = (value: number) => Number(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)).toFixed(2))
+
+  /**
+   * Fit prioritizes readability: small trees stay at 100%, and larger trees only
+   * shrink to fit the width, never below FIT_FLOOR (they scroll instead of
+   * becoming an unreadable miniature).
+   */
   const fit = () => {
     const el = scrollRef.current
     if (!el) return
-    const available = el.clientWidth - 8
-    const next = Math.min(1, Math.max(0.4, available / innerWidth))
-    setZoom(Number(next.toFixed(2)))
+    const available = el.clientWidth - PAD
+    const raw = available / innerWidth
+    setZoom(raw >= 1 ? 1 : Number(Math.max(FIT_FLOOR, raw).toFixed(2)))
   }
 
-  // Fit once on first mount so wide trees are visible without manual zoom.
+  // On first mount, fit only if the tree overflows; otherwise keep 100%.
   useLayoutEffect(() => {
-    fit()
+    const el = scrollRef.current
+    if (el && innerWidth > el.clientWidth) fit()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [tree.id])
 
   const selfBranchesByNode = useMemo(() => {
     const map = new Map<string, CustomDecisionBranch[]>()
@@ -67,21 +89,36 @@ export function CustomTreeCanvas({
   return (
     <div className="ctree-canvas">
       <div className="ctree-canvas__toolbar">
-        <span className="ctree-canvas__count">
-          {tree.nodes.length} {tree.nodes.length === 1 ? 'node' : 'nodes'}, {connectors.length}{' '}
-          {connectors.length === 1 ? 'link' : 'links'}
-        </span>
+        <div className="ctree-canvas__tools">
+          {onAddNode && (
+            <button type="button" className="btn btn--sm" onClick={onAddNode}>+ Node</button>
+          )}
+          {onAddBranch && (
+            <button type="button" className="btn btn--secondary btn--sm" onClick={onAddBranch} disabled={!selectedNodeId}>
+              + Branch
+            </button>
+          )}
+          {(onDuplicate || onDelete) && <span className="ctree-canvas__divider" aria-hidden="true" />}
+          {onDuplicate && (
+            <button type="button" className="btn btn--secondary btn--sm" onClick={onDuplicate}>Duplicate</button>
+          )}
+          {onDelete && (
+            <button type="button" className="btn btn--danger btn--sm" onClick={onDelete}>Delete</button>
+          )}
+        </div>
         <div className="ctree-canvas__zoom" role="group" aria-label="Canvas zoom">
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setZoom((z) => Number(Math.max(0.4, z - 0.1).toFixed(2)))} aria-label="Zoom out">
+          <span className="ctree-canvas__count">
+            {tree.nodes.length} {tree.nodes.length === 1 ? 'node' : 'nodes'}, {connectors.length}{' '}
+            {connectors.length === 1 ? 'link' : 'links'}
+          </span>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setZoom((z) => clamp(z - 0.1))} aria-label="Zoom out">
             −
           </button>
           <span className="ctree-canvas__zoom-value">{Math.round(zoom * 100)}%</span>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setZoom((z) => Number(Math.min(1.4, z + 0.1).toFixed(2)))} aria-label="Zoom in">
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setZoom((z) => clamp(z + 0.1))} aria-label="Zoom in">
             +
           </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={fit}>
-            Fit
-          </button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={fit}>Fit</button>
         </div>
       </div>
 
@@ -141,15 +178,19 @@ export function CustomTreeCanvas({
                   type="button"
                   key={node.id}
                   className={`ctree-node ${nodeModifier(node)}${selectedNodeId === node.id ? ' ctree-node--selected' : ''}`}
-                  style={{ left: x + PAD, top: y + PAD, width: CANVAS_NODE_WIDTH, minHeight: CANVAS_NODE_HEIGHT }}
+                  style={{ left: x + PAD, top: y + PAD, width: CANVAS_NODE_WIDTH, height: CANVAS_NODE_HEIGHT }}
                   onClick={() => onSelectNode(node.id)}
                   aria-pressed={selectedNodeId === node.id}
                 >
-                  <span className="ctree-node__type">{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
+                  <span className="ctree-node__head">
+                    <span className="ctree-node__dot" aria-hidden="true" />
+                    <span className="ctree-node__type">{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
+                  </span>
                   <span className="ctree-node__title">{node.title || 'Untitled'}</span>
+                  {node.summary && <span className="ctree-node__summary">{node.summary}</span>}
                   {selfBranches.length > 0 && (
                     <span className="ctree-node__branches">
-                      {selfBranches.slice(0, 4).map((branch) => (
+                      {selfBranches.slice(0, 3).map((branch) => (
                         <span key={branch.id} className="ctree-node__branch-chip">{branch.label}</span>
                       ))}
                     </span>

@@ -570,10 +570,10 @@ export function createTreeFromCase(socCase: SocCase): CustomDecisionTree {
 
 // ---- Canvas layout (pure, top-to-bottom layered) ----
 
-export const CANVAS_NODE_WIDTH = 190
-export const CANVAS_NODE_HEIGHT = 88
-export const CANVAS_GAP_X = 30
-export const CANVAS_GAP_Y = 74
+export const CANVAS_NODE_WIDTH = 208
+export const CANVAS_NODE_HEIGHT = 104
+export const CANVAS_GAP_X = 36
+export const CANVAS_GAP_Y = 84
 
 export interface PositionedNode {
   node: CustomDecisionNode

@@ -3439,17 +3439,30 @@ body {
 }
 
 /* ===== Custom / Lab Trees visual workspace (library / canvas / inspector) ===== */
+/* Full-width editor shell: only the Custom / Lab Trees tab breaks out of the
+   narrow prose column so the canvas can dominate a wide monitor. */
+.page--atlas-wide {
+  max-width: none;
+}
+
 .ctree-workspace {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 300px;
-  gap: 14px;
+  grid-template-columns: 300px minmax(560px, 1fr) 380px;
+  gap: 16px;
   margin-top: 14px;
   align-items: start;
 }
 
 .ctree-workspace__panel {
-  padding: 14px;
+  padding: 16px;
   min-width: 0;
+}
+
+/* Medium screens: tighten the side panels before stacking. */
+@media (max-width: 1440px) {
+  .ctree-workspace {
+    grid-template-columns: 280px minmax(0, 1fr) 340px;
+  }
 }
 
 .ctree-panel__head {
@@ -3521,19 +3534,40 @@ body {
 .ctree-canvas {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  height: 100%;
 }
 
 .ctree-canvas__toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.ctree-canvas__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ctree-canvas__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 0 4px;
+  background: var(--border);
 }
 
 .ctree-canvas__count {
   font-size: 12px;
   color: var(--text-muted);
+  margin-right: 4px;
 }
 
 .ctree-canvas__zoom {
@@ -3545,14 +3579,14 @@ body {
 .ctree-canvas__zoom-value {
   font-size: 12px;
   color: var(--text-muted);
-  min-width: 38px;
+  min-width: 42px;
   text-align: center;
 }
 
 .ctree-canvas__viewport {
   position: relative;
   overflow: auto;
-  max-height: 540px;
+  height: clamp(560px, calc(100vh - 300px), 880px);
   border: 1px solid var(--border);
   border-radius: 10px;
   background-color: var(--bg-main);
@@ -3606,7 +3640,7 @@ body {
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   padding: 8px 10px;
   border: 1px solid var(--node-accent);
   border-left-width: 4px;
@@ -3616,16 +3650,34 @@ body {
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
 }
 
 .ctree-node:hover {
   filter: brightness(1.04);
+  transform: translateY(-1px);
 }
 
 .ctree-node--selected {
   outline: 2px solid var(--node-accent);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node-accent) 22%, transparent);
+}
+
+.ctree-node__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ctree-node__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-accent);
+  flex-shrink: 0;
 }
 
 .ctree-node__type {
@@ -3638,11 +3690,21 @@ body {
 
 .ctree-node__title {
   font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--text);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ctree-node__summary {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -3651,7 +3713,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 2px;
+  margin-top: auto;
 }
 
 .ctree-node__branch-chip {

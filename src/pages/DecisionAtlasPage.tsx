@@ -126,7 +126,7 @@ export function DecisionAtlasPage({ onOpenCase }: DecisionAtlasPageProps) {
   }
 
   return (
-    <div className="page">
+    <div className={`page${tab === 'custom' ? ' page--atlas-wide' : ''}`}>
       <header className="page__header">
         <h1 className="page__title">Decision Atlas</h1>
         <p className="page__subtitle">
@@ -469,7 +469,7 @@ function CustomTreesTab({
                   >
                     <span className="custom-tree-list__title">{tree.title}</span>
                     <span className="custom-tree-list__meta">
-                      {tree.source === 'case-derived' ? 'Case-derived' : 'Custom'} · {tree.nodes.length} nodes
+                      {tree.source === 'case-derived' ? 'Case-derived' : 'Custom'} · {tree.nodes.length} nodes · {formatUpdated(tree.updatedAt)}
                     </span>
                     {tree.sourceCaseId && caseTitleById.has(tree.sourceCaseId) && (
                       <span className="custom-tree-list__case">From: {caseTitleById.get(tree.sourceCaseId)}</span>
@@ -499,7 +499,6 @@ function CustomTreesTab({
                   </p>
                 </div>
                 <div className="ctree-canvas-panel__actions">
-                  <button type="button" className="btn btn--sm" onClick={() => addChildNode(selectedNodeId)}>Add node</button>
                   <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSelectedNodeId(null)}>Tree settings</button>
                 </div>
               </div>
@@ -508,6 +507,10 @@ function CustomTreesTab({
                 tree={selectedTree}
                 selectedNodeId={selectedNodeId}
                 onSelectNode={setSelectedNodeId}
+                onAddNode={() => addChildNode(selectedNodeId)}
+                onAddBranch={() => { if (selectedNodeId) addBranchFrom(selectedNodeId) }}
+                onDuplicate={() => handleDuplicate(selectedTree)}
+                onDelete={() => handleDelete(selectedTree)}
               />
               <TreeWarnings tree={selectedTree} />
             </>
@@ -636,7 +639,7 @@ function CustomNodeInspector({
   return (
     <div className="ctree-inspector__body">
       <div className="ctree-panel__head">
-        <h3 className="ctree-panel__title">Node</h3>
+        <h3 className="ctree-panel__title">Selected node</h3>
         <span className={`ctree-inspector__type-chip ctree-node--${node.type}`}>{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
       </div>
       <label className="form__label">
@@ -1113,6 +1116,20 @@ function ArtifactDetail({
       )}
     </div>
   )
+}
+
+/** Short relative-ish label for a tree's last-updated timestamp. */
+function formatUpdated(iso: string): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return 'updated recently'
+  const mins = Math.round((Date.now() - then) / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days}d ago`
+  return new Date(iso).toLocaleDateString()
 }
 
 function parseCsv(value: string): string[] {
