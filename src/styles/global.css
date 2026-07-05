@@ -3445,23 +3445,134 @@ body {
   max-width: none;
 }
 
-.ctree-workspace {
-  display: grid;
-  grid-template-columns: 300px minmax(560px, 1fr) 380px;
-  gap: 16px;
+/* Canvas-first stacked layout: compact controls, a settings card, then the
+   large full-width canvas as the main focus. */
+.atlas-custom > .ctree-controls,
+.atlas-custom > .ctree-settings-card,
+.atlas-custom > .ctree-canvas-panel,
+.atlas-custom > .ctree-empty {
   margin-top: 14px;
+}
+
+.ctree-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+  padding: 14px 16px;
+}
+
+.ctree-controls__group {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ctree-controls__actions {
+  margin-left: auto;
+}
+
+.ctree-controls__select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.ctree-controls__select .form__select {
+  min-width: 220px;
+}
+
+.ctree-controls__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.ctree-controls__meta {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ctree-controls__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 0 2px;
+  background: var(--border);
+}
+
+.ctree-controls__fromcase {
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Tree settings / selected-node card */
+.ctree-settings-card {
+  padding: 16px;
+}
+
+.ctree-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ctree-settings__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctree-settings__hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Clean two-column aligned form grid (fixes cramped/overlapping fields) */
+.ctree-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
   align-items: start;
 }
 
-.ctree-workspace__panel {
-  padding: 16px;
+.ctree-form .form__label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
 }
 
-/* Medium screens: tighten the side panels before stacking. */
-@media (max-width: 1440px) {
-  .ctree-workspace {
-    grid-template-columns: 280px minmax(0, 1fr) 340px;
+.ctree-form .form__input,
+.ctree-form .form__select,
+.ctree-form .form__textarea {
+  width: 100%;
+}
+
+.ctree-form .form__textarea {
+  resize: vertical;
+  min-height: 56px;
+}
+
+.ctree-form__full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .ctree-form {
+    grid-template-columns: 1fr;
+  }
+
+  .ctree-controls__actions {
+    margin-left: 0;
   }
 }
 
@@ -3791,13 +3902,25 @@ body {
 }
 
 .ctree-branch-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px;
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg-main);
+}
+
+.ctree-branch-row .form__input,
+.ctree-branch-row .form__select {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .ctree-branch-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1100px) {

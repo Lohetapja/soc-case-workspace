@@ -260,14 +260,8 @@ function CustomTreesTab({
   const [sourceCaseId, setSourceCaseId] = useState(() => cases[0]?.id ?? '')
   const selectedTree = trees.find((tree) => tree.id === selectedId) ?? trees[0] ?? null
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
 
   const selectedNode = selectedTree?.nodes.find((node) => node.id === selectedNodeId) ?? null
-  const visibleTrees = trees.filter((tree) => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return true
-    return [tree.title, tree.description, tree.tags.join(' ')].join(' ').toLowerCase().includes(needle)
-  })
 
   function updateTree(tree: CustomDecisionTree) {
     onChange(trees.map((entry) => (entry.id === tree.id ? updateTreeTimestamp(tree) : entry)))
@@ -421,129 +415,123 @@ function CustomTreesTab({
       {message && <p className="action-feedback" role="status">{message}</p>}
       {error && <p className="form__error data-action__error" role="alert">Action failed: {error}</p>}
 
-      <div className="ctree-workspace">
-        <aside className="card ctree-workspace__panel ctree-library" aria-label="Custom decision tree library">
-          <div className="ctree-panel__head">
-            <h2 className="ctree-panel__title">
-              Library <span className="detail-section__count">{trees.length}</span>
-            </h2>
-          </div>
-          <div className="ctree-library__actions">
-            <button type="button" className="btn btn--sm" onClick={handleCreateBlank}>New tree</button>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => importRef.current?.click()}>Import</button>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={handleExportAll}>Export all</button>
-            <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={handleImportFile} />
-          </div>
-          <div className="ctree-fromcase">
-            <label className="form__label ctree-fromcase__label">
-              Draft from case
-              <select value={sourceCaseId} onChange={(event) => setSourceCaseId(event.target.value)} disabled={cases.length === 0}>
-                {cases.map((socCase) => (
-                  <option key={socCase.id} value={socCase.id}>{socCase.title}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={handleCreateFromCase} disabled={cases.length === 0}>
-              Create draft
-            </button>
-          </div>
-          <input
-            type="search"
-            className="form__input ctree-library__search"
-            placeholder="Search trees…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {trees.length === 0 ? (
-            <p className="cases-note">No custom trees yet. Create a blank tree or draft one from a case.</p>
-          ) : visibleTrees.length === 0 ? (
-            <p className="cases-note">No trees match “{query}”.</p>
-          ) : (
-            <ul className="custom-tree-list">
-              {visibleTrees.map((tree) => (
-                <li key={tree.id}>
-                  <button
-                    type="button"
-                    className={`custom-tree-list__item${selectedTree?.id === tree.id ? ' custom-tree-list__item--active' : ''}`}
-                    onClick={() => { onSelect(tree.id); setSelectedNodeId(null) }}
-                  >
-                    <span className="custom-tree-list__title">{tree.title}</span>
-                    <span className="custom-tree-list__meta">
-                      {tree.source === 'case-derived' ? 'Case-derived' : 'Custom'} · {tree.nodes.length} nodes · {formatUpdated(tree.updatedAt)}
-                    </span>
-                    {tree.sourceCaseId && caseTitleById.has(tree.sourceCaseId) && (
-                      <span className="custom-tree-list__case">From: {caseTitleById.get(tree.sourceCaseId)}</span>
-                    )}
-                  </button>
-                </li>
+      <section className="card ctree-controls" aria-label="Tree library and controls">
+        <div className="ctree-controls__group">
+          <label className="ctree-controls__select">
+            <span className="ctree-controls__label">Tree{trees.length ? ` (${trees.length})` : ''}</span>
+            <select
+              className="form__select"
+              value={selectedTree?.id ?? ''}
+              onChange={(event) => { onSelect(event.target.value); setSelectedNodeId(null) }}
+              disabled={trees.length === 0}
+            >
+              {trees.length === 0 && <option value="">No trees yet</option>}
+              {trees.map((tree) => (
+                <option key={tree.id} value={tree.id}>{tree.title}</option>
               ))}
-            </ul>
-          )}
+            </select>
+          </label>
           {selectedTree && (
-            <div className="ctree-library__entry-actions">
-              <button type="button" className="btn-link" onClick={() => handleDuplicate(selectedTree)}>Duplicate</button>
-              <button type="button" className="btn-link" onClick={() => handleExportTree(selectedTree)}>Export</button>
-              <button type="button" className="btn-link btn-link-danger" onClick={() => handleDelete(selectedTree)}>Delete</button>
-            </div>
+            <span className="ctree-controls__meta">
+              {selectedTree.source === 'case-derived' ? 'Case-derived' : 'Custom'} · {selectedTree.nodes.length} nodes · {formatUpdated(selectedTree.updatedAt)}
+              {selectedTree.sourceCaseId && caseTitleById.has(selectedTree.sourceCaseId)
+                ? ` · from ${caseTitleById.get(selectedTree.sourceCaseId)}`
+                : ''}
+            </span>
           )}
-        </aside>
+        </div>
 
-        <section className="card ctree-workspace__panel ctree-canvas-panel" aria-label="Decision tree canvas">
-          {selectedTree ? (
+        <div className="ctree-controls__group ctree-controls__actions">
+          <button type="button" className="btn btn--sm" onClick={handleCreateBlank}>New tree</button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => importRef.current?.click()}>Import</button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={handleExportAll}>Export all</button>
+          <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={handleImportFile} />
+          {selectedTree && (
             <>
-              <div className="ctree-panel__head ctree-canvas-panel__head">
-                <div>
-                  <h2 className="ctree-panel__title">{selectedTree.title}</h2>
-                  <p className="ctree-canvas-panel__sub">
-                    {selectedTree.source === 'case-derived' ? 'Draft from case. Review before using.' : 'Local decision canvas.'}
-                  </p>
-                </div>
-                <div className="ctree-canvas-panel__actions">
-                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSelectedNodeId(null)}>Tree settings</button>
-                </div>
-              </div>
-              <CustomTreeCanvas
-                key={selectedTree.id}
-                tree={selectedTree}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={setSelectedNodeId}
-                onAddNode={() => addChildNode(selectedNodeId)}
-                onAddBranch={() => { if (selectedNodeId) addBranchFrom(selectedNodeId) }}
-                onDuplicate={() => handleDuplicate(selectedTree)}
-                onDelete={() => handleDelete(selectedTree)}
-              />
-              <TreeWarnings tree={selectedTree} />
+              <span className="ctree-controls__divider" aria-hidden="true" />
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => handleDuplicate(selectedTree)}>Duplicate</button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => handleExportTree(selectedTree)}>Export</button>
+              <button type="button" className="btn btn--danger btn--sm" onClick={() => handleDelete(selectedTree)}>Delete</button>
             </>
-          ) : (
-            <div className="ctree-empty">
-              <h2 className="ctree-panel__title">Visual decision canvas</h2>
-              <p className="cases-note">
-                Create a new tree or draft one from a case to start building. Nodes render here as a
-                top-to-bottom decision tree with connectors and branch labels.
-              </p>
-            </div>
           )}
-        </section>
+        </div>
 
-        <aside className="card ctree-workspace__panel ctree-inspector" aria-label="Node inspector">
-          {!selectedTree ? (
-            <p className="cases-note">Select or create a tree to edit it.</p>
-          ) : selectedNode ? (
-            <CustomNodeInspector
+        <div className="ctree-controls__group ctree-controls__fromcase">
+          <label className="ctree-controls__select">
+            <span className="ctree-controls__label">Draft from case</span>
+            <select
+              className="form__select"
+              value={sourceCaseId}
+              onChange={(event) => setSourceCaseId(event.target.value)}
+              disabled={cases.length === 0}
+            >
+              {cases.map((socCase) => (
+                <option key={socCase.id} value={socCase.id}>{socCase.title}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={handleCreateFromCase} disabled={cases.length === 0}>
+            Create draft
+          </button>
+        </div>
+      </section>
+
+      {selectedTree ? (
+        <>
+          <section
+            className="card ctree-settings-card"
+            aria-label={selectedNode ? 'Selected node editor' : 'Tree settings'}
+          >
+            {selectedNode ? (
+              <CustomNodeInspector
+                tree={selectedTree}
+                node={selectedNode}
+                onChangeNode={replaceNode}
+                onDeleteNode={() => deleteNode(selectedNode.id)}
+                onAddChild={() => addChildNode(selectedNode.id)}
+                onAddBranch={() => addBranchFrom(selectedNode.id)}
+                onChangeBranch={replaceBranch}
+                onDeleteBranch={deleteBranch}
+                onClose={() => setSelectedNodeId(null)}
+              />
+            ) : (
+              <TreeSettingsPanel tree={selectedTree} caseTitleById={caseTitleById} onPatch={patchSelectedTree} />
+            )}
+          </section>
+
+          <section className="card ctree-canvas-panel" aria-label="Decision tree canvas">
+            <div className="ctree-panel__head ctree-canvas-panel__head">
+              <div>
+                <h2 className="ctree-panel__title">{selectedTree.title}</h2>
+                <p className="ctree-canvas-panel__sub">
+                  {selectedNode
+                    ? 'Editing a node. Its fields are in the panel above.'
+                    : 'Click a node to edit it in the panel above.'}
+                </p>
+              </div>
+            </div>
+            <CustomTreeCanvas
+              key={selectedTree.id}
               tree={selectedTree}
-              node={selectedNode}
-              onChangeNode={replaceNode}
-              onDeleteNode={() => deleteNode(selectedNode.id)}
-              onAddChild={() => addChildNode(selectedNode.id)}
-              onAddBranch={() => addBranchFrom(selectedNode.id)}
-              onChangeBranch={replaceBranch}
-              onDeleteBranch={deleteBranch}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
+              onAddNode={() => addChildNode(selectedNodeId)}
+              onAddBranch={() => { if (selectedNodeId) addBranchFrom(selectedNodeId) }}
+              onDuplicate={() => handleDuplicate(selectedTree)}
+              onDelete={() => handleDelete(selectedTree)}
             />
-          ) : (
-            <TreeSettingsPanel tree={selectedTree} caseTitleById={caseTitleById} onPatch={patchSelectedTree} />
-          )}
-        </aside>
-      </div>
+            <TreeWarnings tree={selectedTree} />
+          </section>
+        </>
+      ) : (
+        <section className="card ctree-empty">
+          <h2 className="ctree-panel__title">Visual decision canvas</h2>
+          <p className="cases-note">
+            Create a new tree or draft one from a case to start building. Nodes render as a
+            top-to-bottom decision tree with connectors and branch labels.
+          </p>
+        </section>
+      )}
     </div>
   )
 }
@@ -573,42 +561,44 @@ function TreeSettingsPanel({
   onPatch: (patch: Partial<CustomDecisionTree>) => void
 }) {
   return (
-    <div className="ctree-inspector__body">
+    <div className="ctree-settings">
       <div className="ctree-panel__head">
         <h3 className="ctree-panel__title">Tree settings</h3>
+        <span className="ctree-settings__hint">Click a node on the canvas to edit it instead.</span>
       </div>
-      <p className="ctree-inspector__hint">Select a node on the canvas to edit it, or adjust the whole tree here.</p>
-      <label className="form__label">
-        Title
-        <input className="form__input" value={tree.title} onChange={(event) => onPatch({ title: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Perspective
-        <select value={tree.perspective} onChange={(event) => onPatch({ perspective: event.target.value as CustomTreePerspective })}>
-          {CUSTOM_PERSPECTIVES.map((perspective) => (
-            <option key={perspective} value={perspective}>{CUSTOM_TREE_PERSPECTIVE_LABELS[perspective]}</option>
-          ))}
-        </select>
-      </label>
-      <label className="form__label">
-        Description
-        <textarea className="form__textarea" rows={3} value={tree.description} onChange={(event) => onPatch({ description: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Safety / scope note
-        <textarea className="form__textarea" rows={3} value={tree.safetyScopeNote} onChange={(event) => onPatch({ safetyScopeNote: event.target.value })} />
-      </label>
-      <ArrayField label="Tags" value={tree.tags} onChange={(tags) => onPatch({ tags })} />
-      <ArrayField label="Role alignment" value={tree.roleAlignment} onChange={(roleAlignment) => onPatch({ roleAlignment })} />
-      <ArrayField label="MITRE mapping" value={tree.mitreMapping} onChange={(mitreMapping) => onPatch({ mitreMapping })} />
-      <label className="form__label">
-        Report note
-        <textarea className="form__textarea" rows={3} value={tree.reportNote} onChange={(event) => onPatch({ reportNote: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Notes
-        <textarea className="form__textarea" rows={3} value={tree.notes} onChange={(event) => onPatch({ notes: event.target.value })} />
-      </label>
+      <div className="ctree-form">
+        <label className="form__label">
+          Title
+          <input className="form__input" value={tree.title} onChange={(event) => onPatch({ title: event.target.value })} />
+        </label>
+        <label className="form__label">
+          Perspective
+          <select className="form__select" value={tree.perspective} onChange={(event) => onPatch({ perspective: event.target.value as CustomTreePerspective })}>
+            {CUSTOM_PERSPECTIVES.map((perspective) => (
+              <option key={perspective} value={perspective}>{CUSTOM_TREE_PERSPECTIVE_LABELS[perspective]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="form__label ctree-form__full">
+          Description
+          <textarea className="form__textarea" rows={2} value={tree.description} onChange={(event) => onPatch({ description: event.target.value })} />
+        </label>
+        <label className="form__label ctree-form__full">
+          Safety / scope note
+          <textarea className="form__textarea" rows={2} value={tree.safetyScopeNote} onChange={(event) => onPatch({ safetyScopeNote: event.target.value })} />
+        </label>
+        <ArrayField label="Tags" value={tree.tags} onChange={(tags) => onPatch({ tags })} />
+        <ArrayField label="Role alignment" value={tree.roleAlignment} onChange={(roleAlignment) => onPatch({ roleAlignment })} />
+        <ArrayField label="MITRE mapping" value={tree.mitreMapping} onChange={(mitreMapping) => onPatch({ mitreMapping })} full />
+        <label className="form__label ctree-form__full">
+          Report note
+          <textarea className="form__textarea" rows={3} value={tree.reportNote} onChange={(event) => onPatch({ reportNote: event.target.value })} />
+        </label>
+        <label className="form__label ctree-form__full">
+          Notes
+          <textarea className="form__textarea" rows={3} value={tree.notes} onChange={(event) => onPatch({ notes: event.target.value })} />
+        </label>
+      </div>
       {tree.sourceCaseId && caseTitleById.has(tree.sourceCaseId) && (
         <p className="cases-note">Related case: {caseTitleById.get(tree.sourceCaseId)}</p>
       )}
@@ -625,6 +615,7 @@ function CustomNodeInspector({
   onAddBranch,
   onChangeBranch,
   onDeleteBranch,
+  onClose,
 }: {
   tree: CustomDecisionTree
   node: CustomDecisionNode
@@ -634,39 +625,45 @@ function CustomNodeInspector({
   onAddBranch: () => void
   onChangeBranch: (branch: CustomDecisionBranch) => void
   onDeleteBranch: (branchId: string) => void
+  onClose: () => void
 }) {
   const outgoing = tree.branches.filter((branch) => branch.fromNodeId === node.id)
   return (
-    <div className="ctree-inspector__body">
+    <div className="ctree-settings">
       <div className="ctree-panel__head">
-        <h3 className="ctree-panel__title">Selected node</h3>
-        <span className={`ctree-inspector__type-chip ctree-node--${node.type}`}>{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
+        <div className="ctree-settings__heading">
+          <h3 className="ctree-panel__title">Selected node</h3>
+          <span className={`ctree-inspector__type-chip ctree-node--${node.type}`}>{CUSTOM_NODE_TYPE_LABELS[node.type]}</span>
+        </div>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>Back to tree settings</button>
       </div>
-      <label className="form__label">
-        Type
-        <select value={node.type} onChange={(event) => onChangeNode({ ...node, type: event.target.value as CustomNodeType })}>
-          {CUSTOM_NODE_TYPES.map((type) => (
-            <option key={type} value={type}>{CUSTOM_NODE_TYPE_LABELS[type]}</option>
-          ))}
-        </select>
-      </label>
-      <label className="form__label">
-        Title
-        <input className="form__input" value={node.title} onChange={(event) => onChangeNode({ ...node, title: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Summary
-        <textarea className="form__textarea" rows={2} value={node.summary ?? ''} onChange={(event) => onChangeNode({ ...node, summary: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Details / notes
-        <textarea className="form__textarea" rows={3} value={node.details ?? ''} onChange={(event) => onChangeNode({ ...node, details: event.target.value })} />
-      </label>
-      <label className="form__label">
-        Next step
-        <input className="form__input" value={node.nextStep ?? ''} onChange={(event) => onChangeNode({ ...node, nextStep: event.target.value })} />
-      </label>
-      <ArrayField label="Tags" value={node.tags ?? []} onChange={(tags) => onChangeNode({ ...node, tags })} />
+      <div className="ctree-form">
+        <label className="form__label">
+          Type
+          <select className="form__select" value={node.type} onChange={(event) => onChangeNode({ ...node, type: event.target.value as CustomNodeType })}>
+            {CUSTOM_NODE_TYPES.map((type) => (
+              <option key={type} value={type}>{CUSTOM_NODE_TYPE_LABELS[type]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="form__label">
+          Title
+          <input className="form__input" value={node.title} onChange={(event) => onChangeNode({ ...node, title: event.target.value })} />
+        </label>
+        <label className="form__label ctree-form__full">
+          Summary
+          <textarea className="form__textarea" rows={2} value={node.summary ?? ''} onChange={(event) => onChangeNode({ ...node, summary: event.target.value })} />
+        </label>
+        <label className="form__label ctree-form__full">
+          Details / notes
+          <textarea className="form__textarea" rows={3} value={node.details ?? ''} onChange={(event) => onChangeNode({ ...node, details: event.target.value })} />
+        </label>
+        <label className="form__label">
+          Next step
+          <input className="form__input" value={node.nextStep ?? ''} onChange={(event) => onChangeNode({ ...node, nextStep: event.target.value })} />
+        </label>
+        <ArrayField label="Tags" value={node.tags ?? []} onChange={(tags) => onChangeNode({ ...node, tags })} />
+      </div>
 
       <div className="ctree-inspector__section">
         <div className="ctree-panel__head">
@@ -689,6 +686,7 @@ function CustomNodeInspector({
                   aria-label="Branch label"
                 />
                 <select
+                  className="form__select"
                   value={branch.toNodeId}
                   onChange={(event) => onChangeBranch({ ...branch, toNodeId: event.target.value })}
                   aria-label="Branch target node"
@@ -718,13 +716,15 @@ function ArrayField({
   label,
   value,
   onChange,
+  full = false,
 }: {
   label: string
   value: string[]
   onChange: (value: string[]) => void
+  full?: boolean
 }) {
   return (
-    <label className="form__label">
+    <label className={`form__label${full ? ' ctree-form__full' : ''}`}>
       {label}
       <input
         className="form__input"
