@@ -5,6 +5,7 @@ import {
   buildTreeExport,
   clearCustomTrees,
   createBlankTree,
+  atlasEntryToDisplayTree,
   createTreeFromCase,
   customTreeToVisualTree,
   duplicateTree,
@@ -13,8 +14,10 @@ import {
   outcomeTone,
   parseTreeImport,
   saveCustomTrees,
+  snapToGrid,
   treeWarnings,
 } from './customTrees'
+import { decisionAtlas } from './decisionAtlas'
 
 function stubLocalStorage() {
   const store = new Map<string, string>()
@@ -137,5 +140,31 @@ describe('custom decision trees', () => {
     expect(outcomeTone('Benign admin activity')).toBe('ok')
     expect(outcomeTone('Confirmed malicious')).toBe('danger')
     expect(outcomeTone('Suspicious, needs more evidence')).toBe('warn')
+  })
+
+  it('honors saved manual node positions in the layout and snaps to the grid', () => {
+    const base = createBlankTree()
+    const rootId = base.nodes[0].id
+    const moved = { ...base, nodes: base.nodes.map((node) => ({ ...node, x: snapToGrid(310), y: snapToGrid(190) })) }
+    const layout = layoutCustomTree(moved)
+    const root = layout.nodes.find((positioned) => positioned.node.id === rootId)
+    expect(root?.x).toBe(snapToGrid(310))
+    expect(root?.y).toBe(snapToGrid(190))
+    // Snap aligns to the grid spacing.
+    expect(snapToGrid(41)).toBe(44)
+    expect(snapToGrid(-20)).toBe(0)
+  })
+
+  it('builds a read-only display tree from a seeded defensive entry', () => {
+    const entry = decisionAtlas.find((item) => item.id === 'atlas-tree-powershell')!
+    const display = atlasEntryToDisplayTree(entry)
+    expect(display.nodes.some((node) => node.type === 'root')).toBe(true)
+    expect(display.nodes.some((node) => node.type === 'evidence')).toBe(true)
+    expect(display.nodes.filter((node) => node.type === 'decision').length).toBeGreaterThanOrEqual(4)
+    expect(display.nodes.filter((node) => node.type === 'outcome').length).toBeGreaterThanOrEqual(3)
+    // The layout produces the root at depth 0 and drawable edges.
+    const layout = layoutCustomTree(display)
+    expect(layout.nodes.find((positioned) => positioned.node.type === 'root')?.depth).toBe(0)
+    expect(layout.edges.length).toBeGreaterThan(0)
   })
 })

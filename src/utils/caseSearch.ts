@@ -492,7 +492,7 @@ export function searchDecisionAtlas(
         { label: 'Category', value: entry.category },
         { label: 'Helps answer', value: entry.helpsAnswer },
         { label: 'Where to see', value: entry.whereToSee.join(' | ') },
-        { label: 'Tools and logs', value: entry.toolsLogs.join(' | ') },
+        { label: 'Tools and logs', value: entry.toolsLogs?.join(' | ') },
         { label: 'Fields to inspect', value: entry.fieldsToInspect.join(' | ') },
         { label: 'Suspicious signs', value: entry.suspiciousSigns.join(' | ') },
         { label: 'Benign explanations', value: entry.benignExplanations.join(' | ') },

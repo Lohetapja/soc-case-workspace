@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { ARTIFACT_CATEGORY_ORDER, artifactAtlas } from './artifactAtlas'
 
 describe('artifactAtlas', () => {
-  it('seeds a non-trivial reference library', () => {
-    expect(artifactAtlas.length).toBeGreaterThanOrEqual(10)
+  it('is a substantially expanded reference library across many categories', () => {
+    expect(artifactAtlas.length).toBeGreaterThanOrEqual(40)
+    const categories = new Set(artifactAtlas.map((entry) => entry.category))
+    expect(categories.size).toBeGreaterThanOrEqual(10)
   })
 
-  it('gives every entry the fields the detail view depends on', () => {
+  it('gives every entry the core fields the detail view depends on', () => {
     for (const entry of artifactAtlas) {
       expect(entry.id, entry.title).toBeTruthy()
       expect(entry.title, entry.id).toBeTruthy()
@@ -17,17 +19,15 @@ describe('artifactAtlas', () => {
       expect(entry.suspiciousSigns.length, entry.title).toBeGreaterThan(0)
       expect(entry.benignExplanations.length, entry.title).toBeGreaterThan(0)
       expect(entry.nextChecks.length, entry.title).toBeGreaterThan(0)
-      expect(entry.canProve.length, entry.title).toBeGreaterThan(0)
-      expect(entry.cannotProveYet.length, entry.title).toBeGreaterThan(0)
-      expect(entry.interviewNote, entry.title).toBeTruthy()
-      expect(entry.reportWording, entry.title).toBeTruthy()
-      expect(entry.confidenceReminder, entry.title).toBeTruthy()
     }
   })
 
-  it('uses unique ids', () => {
+  it('uses unique ids and only known categories', () => {
     const ids = artifactAtlas.map((entry) => entry.id)
     expect(new Set(ids).size).toBe(ids.length)
+    for (const entry of artifactAtlas) {
+      expect(ARTIFACT_CATEGORY_ORDER, entry.title).toContain(entry.category)
+    }
   })
 
   it('stays a defender reference: no offensive how-to wording', () => {

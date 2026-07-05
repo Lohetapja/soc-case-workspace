@@ -15,6 +15,7 @@ import {
   CUSTOM_NODE_TYPE_LABELS,
   CUSTOM_TREE_EXPORT_WARNING,
   CUSTOM_TREE_PERSPECTIVE_LABELS,
+  atlasEntryToDisplayTree,
   buildLibraryExport,
   buildTreeExport,
   createBlankTree,
@@ -37,7 +38,6 @@ import {
 } from '../data/customTrees'
 import { useCases } from '../hooks/useCases'
 import { CopyButton } from '../components/CopyButton'
-import { DecisionTreeVisual } from '../components/DecisionTreeVisual'
 import { CustomTreeCanvas } from '../components/CustomTreeCanvas'
 
 type AtlasTab = 'trees' | 'artifacts' | 'playbooks' | 'custom'
@@ -359,6 +359,16 @@ function CustomTreesTab({
     patchSelectedTree({ nodes: selectedTree.nodes.map((entry) => (entry.id === node.id ? node : entry)) })
   }
 
+  function moveNode(id: string, x: number, y: number) {
+    if (!selectedTree) return
+    patchSelectedTree({ nodes: selectedTree.nodes.map((entry) => (entry.id === id ? { ...entry, x, y } : entry)) })
+  }
+
+  function autoLayout() {
+    if (!selectedTree) return
+    patchSelectedTree({ nodes: selectedTree.nodes.map((entry) => ({ ...entry, x: undefined, y: undefined })) })
+  }
+
   function addChildNode(parentId: string | null) {
     if (!selectedTree) return
     const id = newNodeId()
@@ -519,6 +529,8 @@ function CustomTreesTab({
               onAddBranch={() => { if (selectedNodeId) addBranchFrom(selectedNodeId) }}
               onDuplicate={() => handleDuplicate(selectedTree)}
               onDelete={() => handleDelete(selectedTree)}
+              onMoveNode={moveNode}
+              onAutoLayout={autoLayout}
             />
             <TreeWarnings tree={selectedTree} />
           </section>
@@ -784,13 +796,13 @@ function AtlasDetail({
       </section>
 
       {entry.visualTree && (
-        <section className="card detail-section">
+        <section className="card detail-section detail-section--wide">
           <h2 className="detail-section__title">Visual decision path</h2>
           <p className="detail-section__help">
             A visual summary of the same decision logic documented in the sections below: alert,
             evidence, questions, branches, outcome, and next action.
           </p>
-          <DecisionTreeVisual tree={entry.visualTree} />
+          <CustomTreeCanvas tree={atlasEntryToDisplayTree(entry)} readOnly />
         </section>
       )}
 
@@ -1015,8 +1027,8 @@ function ArtifactAtlasTab({
   )
 }
 
-function ArtifactList({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null
+function ArtifactList({ title, items }: { title: string; items?: string[] }) {
+  if (!items || items.length === 0) return null
   return (
     <div className="artifact-detail__block">
       <h3 className="artifact-detail__block-title">{title}</h3>
@@ -1070,23 +1082,29 @@ function ArtifactDetail({
         </div>
       </section>
 
-      <section className="card detail-section">
-        <h2 className="detail-section__title">Interview note</h2>
-        <p className="detail-text">{entry.interviewNote}</p>
-      </section>
+      {entry.interviewNote && (
+        <section className="card detail-section">
+          <h2 className="detail-section__title">Interview note</h2>
+          <p className="detail-text">{entry.interviewNote}</p>
+        </section>
+      )}
 
-      <section className="card detail-section">
-        <div className="detail-section__head">
-          <h2 className="detail-section__title">Report wording</h2>
-          <CopyButton value={entry.reportWording} label="Copy report wording" />
-        </div>
-        <p className="detail-text">{entry.reportWording}</p>
-      </section>
+      {entry.reportWording && (
+        <section className="card detail-section">
+          <div className="detail-section__head">
+            <h2 className="detail-section__title">Report wording</h2>
+            <CopyButton value={entry.reportWording} label="Copy report wording" />
+          </div>
+          <p className="detail-text">{entry.reportWording}</p>
+        </section>
+      )}
 
-      <section className="card detail-section dtree__card--confidence">
-        <h2 className="detail-section__title">Confidence reminder</h2>
-        <p className="detail-text">{entry.confidenceReminder}</p>
-      </section>
+      {entry.confidenceReminder && (
+        <section className="card detail-section dtree__card--confidence">
+          <h2 className="detail-section__title">Confidence reminder</h2>
+          <p className="detail-text">{entry.confidenceReminder}</p>
+        </section>
+      )}
 
       {(entry.mitre?.length || entry.frameworkTags?.length || entry.trainingRelevance?.length) && (
         <section className="card detail-section">

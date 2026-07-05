@@ -574,6 +574,13 @@ export const CANVAS_NODE_WIDTH = 208
 export const CANVAS_NODE_HEIGHT = 104
 export const CANVAS_GAP_X = 36
 export const CANVAS_GAP_Y = 84
+/** Dot-grid spacing used for the canvas background and drag snapping. */
+export const CANVAS_GRID = 22
+
+/** Snap a coordinate to the nearest grid dot (clamped to the canvas origin). */
+export function snapToGrid(value: number): number {
+  return Math.max(0, Math.round(value / CANVAS_GRID) * CANVAS_GRID)
+}
 
 export interface PositionedNode {
   node: CustomDecisionNode
@@ -646,12 +653,14 @@ export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
 
   const rowStepX = CANVAS_NODE_WIDTH + CANVAS_GAP_X
   const maxRow = Math.max(1, ...[...rows.values()].map((ids) => ids.length))
-  const width = Math.max(CANVAS_NODE_WIDTH, maxRow * rowStepX - CANVAS_GAP_X)
+  const autoWidth = Math.max(CANVAS_NODE_WIDTH, maxRow * rowStepX - CANVAS_GAP_X)
 
+  // Auto-layout: each row is centered horizontally so the root sits top-center
+  // and branches fan out evenly beneath their parents.
   const positioned = new Map<string, PositionedNode>()
   for (const [d, ids] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
     const rowWidth = ids.length * rowStepX - CANVAS_GAP_X
-    const startX = (width - rowWidth) / 2
+    const startX = (autoWidth - rowWidth) / 2
     ids.forEach((id, index) => {
       const node = nodeById.get(id)!
       positioned.set(id, {
@@ -663,8 +672,25 @@ export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
     })
   }
 
-  const maxDepth = Math.max(0, ...[...rows.keys()])
-  const height = (maxDepth + 1) * (CANVAS_NODE_HEIGHT + CANVAS_GAP_Y) - CANVAS_GAP_Y
+  // Honor saved manual positions (from dragging in unlocked mode). Un-dragged
+  // nodes keep their deterministic auto position.
+  for (const node of tree.nodes) {
+    if (typeof node.x === 'number' && typeof node.y === 'number') {
+      const p = positioned.get(node.id)
+      if (p) {
+        p.x = node.x
+        p.y = node.y
+      }
+    }
+  }
+
+  // Content bounds from the final positions (covers dragged-out nodes too).
+  let width = CANVAS_NODE_WIDTH
+  let height = CANVAS_NODE_HEIGHT
+  for (const p of positioned.values()) {
+    width = Math.max(width, p.x + CANVAS_NODE_WIDTH)
+    height = Math.max(height, p.y + CANVAS_NODE_HEIGHT)
+  }
 
   const edges: LayoutEdge[] = []
   for (const branch of tree.branches) {
@@ -684,6 +710,84 @@ export function outcomeTone(title: string): 'ok' | 'warn' | 'danger' | 'neutral'
   if (/(malicious|compromise|confirmed|escalate|critical|breach)/.test(text)) return 'danger'
   if (/(suspicious|caution|incomplete|possible|review|monitor|needs|likely)/.test(text)) return 'warn'
   return 'neutral'
+}
+
+/**
+ * Build a read-only display tree from a seeded defensive Decision Atlas entry so
+ * its visual decision path renders with the same box-and-arrow canvas as custom
+ * trees: root, evidence, decisions (with option chips), outcomes, and a
+ * confidence reminder. Presentation only — never persisted or edited.
+ */
+export function atlasEntryToDisplayTree(entry: DecisionAtlasEntry): CustomDecisionTree {
+  const now = new Date(0).toISOString()
+  const nodes: CustomDecisionNode[] = []
+  const branches: CustomDecisionBranch[] = []
+  const vt = entry.visualTree
+
+  const rootId = 'display-root'
+  nodes.push({
+    id: rootId,
+    type: 'root',
+    title: vt?.start.label ?? entry.title,
+    summary: vt?.start.summary ?? entry.summary,
+  })
+
+  const evidenceId = 'display-evidence'
+  const evidenceItems = vt?.evidence.items ?? entry.evidenceNeeded.map((item) => item.name)
+  nodes.push({
+    id: evidenceId,
+    type: 'evidence',
+    title: vt?.evidence.title ?? 'Evidence to collect',
+    summary: evidenceItems.slice(0, 3).join('; '),
+    details: evidenceItems.join('\n'),
+  })
+  branches.push({ id: 'display-b-start', fromNodeId: rootId, toNodeId: evidenceId, label: 'Start' })
+
+  const questions = (vt?.nodes ?? []).filter((node) => node.type === 'question' || node.type === 'check')
+  const outcomes = (vt?.nodes ?? []).filter((node) => node.type === 'outcome' || node.type === 'action')
+
+  let previousId = evidenceId
+  const questionIds: string[] = []
+  questions.forEach((question, index) => {
+    const id = `display-q${index}`
+    nodes.push({ id, type: 'decision', title: question.title, summary: question.description })
+    branches.push({ id: `display-b-q${index}`, fromNodeId: previousId, toNodeId: id, label: index === 0 ? 'Then ask' : 'Next' })
+    ;(question.branches ?? []).forEach((branch, branchIndex) => {
+      branches.push({ id: `display-b-q${index}-${branchIndex}`, fromNodeId: id, toNodeId: id, label: branch.label, meaning: branch.meaning })
+    })
+    previousId = id
+    questionIds.push(id)
+  })
+
+  const lastDecisionId = questionIds[questionIds.length - 1] ?? evidenceId
+  outcomes.forEach((outcome, index) => {
+    const id = `display-out${index}`
+    nodes.push({ id, type: 'outcome', title: outcome.title, summary: outcome.description, nextStep: outcome.nextAction })
+    branches.push({ id: `display-b-out${index}`, fromNodeId: lastDecisionId, toNodeId: id, label: '' })
+  })
+
+  if (vt?.confidenceReminder) {
+    nodes.push({ id: 'display-confidence', type: 'note', title: 'Confidence reminder', summary: vt.confidenceReminder })
+  }
+
+  return {
+    id: `display-${entry.id}`,
+    title: entry.title,
+    description: entry.summary,
+    perspective: 'defensive',
+    source: 'manual',
+    tags: [],
+    roleAlignment: [],
+    certMapping: [],
+    mitreMapping: [],
+    nodes,
+    branches,
+    notes: '',
+    reportNote: entry.reportNote,
+    safetyScopeNote: '',
+    createdAt: now,
+    updatedAt: now,
+  }
 }
 
 // ---- Visual conversion ----

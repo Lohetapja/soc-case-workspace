@@ -3703,10 +3703,30 @@ body {
   background-color: var(--bg-main);
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
   background-size: 22px 22px;
+  background-position: center 0;
 }
 
+/* Read-only defensive-tree canvas sits inside a narrower detail page. */
+.ctree-canvas--readonly .ctree-canvas__viewport {
+  height: clamp(420px, 62vh, 660px);
+}
+
+/* Center the tree horizontally when it is narrower than the viewport. */
 .ctree-canvas__inner {
   position: relative;
+  margin: 0 auto;
+}
+
+.ctree-canvas__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ctree-canvas__unlocked {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .ctree-canvas__scale {
@@ -3769,6 +3789,31 @@ body {
 .ctree-node:hover {
   filter: brightness(1.04);
   transform: translateY(-1px);
+}
+
+.ctree-node--draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.ctree-node--dragging {
+  cursor: grabbing;
+  z-index: 5;
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+  transition: none;
+}
+
+.ctree-node--dragging:hover {
+  transform: none;
+}
+
+.ctree-node--static {
+  cursor: default;
+}
+
+.ctree-node--static:hover {
+  transform: none;
 }
 
 .ctree-node--selected {
