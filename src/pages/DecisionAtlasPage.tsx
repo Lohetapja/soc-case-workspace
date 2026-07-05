@@ -21,6 +21,7 @@ import {
   createBlankTree,
   createTreeFromAtlasEntry,
   createTreeFromCase,
+  deepestNodeId,
   duplicateTree,
   loadCustomTrees,
   newBranchId,
@@ -51,6 +52,8 @@ const TABS: { id: AtlasTab; label: string }[] = [
 
 const CUSTOM_NODE_TYPES = Object.keys(CUSTOM_NODE_TYPE_LABELS) as CustomNodeType[]
 const CUSTOM_PERSPECTIVES = Object.keys(CUSTOM_TREE_PERSPECTIVE_LABELS) as CustomTreePerspective[]
+/** Default labels for successive branch children off one node. */
+const BRANCH_LABELS = ['Yes', 'No', 'Unknown', 'Needs more evidence']
 
 function entriesForTab(tab: AtlasTab): DecisionAtlasEntry[] {
   if (tab === 'playbooks') return decisionAtlas.filter((entry) => entry.kind === 'playbook')
@@ -288,7 +291,8 @@ function CustomTreesTab({
   }
 
   function handleDuplicate(tree: CustomDecisionTree) {
-    addTree(duplicateTree(tree), `Duplicated "${tree.title}" into a new local tree.`)
+    const copy = duplicateTree(tree, trees.map((entry) => entry.title))
+    addTree(copy, `Duplicated as "${copy.title}".`)
   }
 
   function handleDelete(tree: CustomDecisionTree) {
@@ -373,8 +377,11 @@ function CustomTreesTab({
     if (!selectedTree) return
     const id = newNodeId()
     const newNode: CustomDecisionNode = { id, type: 'decision', title: 'New decision point', summary: '' }
-    const branches = parentId
-      ? [...selectedTree.branches, { id: newBranchId(), fromNodeId: parentId, toNodeId: id, label: 'Next', meaning: '' }]
+    // With no selection, attach below the deepest node so the tree keeps growing
+    // top-to-bottom instead of leaving a disconnected node in a horizontal row.
+    const parent = parentId ?? deepestNodeId(selectedTree)
+    const branches = parent
+      ? [...selectedTree.branches, { id: newBranchId(), fromNodeId: parent, toNodeId: id, label: 'Then', meaning: '' }]
       : selectedTree.branches
     patchSelectedTree({ nodes: [...selectedTree.nodes, newNode], branches })
     setSelectedNodeId(id)
@@ -394,13 +401,19 @@ function CustomTreesTab({
 
   function addBranchFrom(fromNodeId: string) {
     if (!selectedTree) return
-    const target = selectedTree.nodes.find((node) => node.id !== fromNodeId) ?? selectedTree.nodes.find((node) => node.id === fromNodeId)
+    // Create a new branch child below the node, fanning out. The branch label
+    // cycles through common decision answers based on how many branches exist.
+    const existing = selectedTree.branches.filter(
+      (branch) => branch.fromNodeId === fromNodeId && branch.toNodeId !== fromNodeId,
+    ).length
+    const label = BRANCH_LABELS[existing] ?? `Branch ${existing + 1}`
+    const id = newNodeId()
+    const child: CustomDecisionNode = { id, type: 'outcome', title: 'New outcome', summary: '' }
     patchSelectedTree({
-      branches: [
-        ...selectedTree.branches,
-        { id: newBranchId(), fromNodeId, toNodeId: target?.id ?? fromNodeId, label: 'Yes', meaning: '' },
-      ],
+      nodes: [...selectedTree.nodes, child],
+      branches: [...selectedTree.branches, { id: newBranchId(), fromNodeId, toNodeId: id, label, meaning: '' }],
     })
+    setSelectedNodeId(id)
   }
 
   function replaceBranch(branch: CustomDecisionBranch) {

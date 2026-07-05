@@ -235,7 +235,27 @@ export function createBlankTree(): CustomDecisionTree {
   }
 }
 
-export function duplicateTree(tree: CustomDecisionTree): CustomDecisionTree {
+/** Strip any existing copy suffix so duplicates never stack "(copy) (copy)". */
+export function baseTreeTitle(title: string): string {
+  let base = title.trim()
+  let previous = ''
+  while (base && base !== previous) {
+    previous = base
+    base = base.replace(/\s*(?:\(copy\)|[-–—]?\s*copy)(?:\s*\d+)?\s*$/i, '').trim()
+  }
+  return base || title.trim() || 'Untitled tree'
+}
+
+/** Clean, unique duplicate name: "Title copy 2", incrementing past existing names. */
+export function duplicateTreeTitle(title: string, existingTitles: string[] = []): string {
+  const base = baseTreeTitle(title)
+  const taken = new Set(existingTitles.map((entry) => entry.trim()))
+  let counter = 2
+  while (taken.has(`${base} copy ${counter}`)) counter += 1
+  return `${base} copy ${counter}`
+}
+
+export function duplicateTree(tree: CustomDecisionTree, existingTitles: string[] = []): CustomDecisionTree {
   const now = new Date().toISOString()
   const idMap = new Map<string, string>()
   const nodes = tree.nodes.map((node) => {
@@ -252,7 +272,7 @@ export function duplicateTree(tree: CustomDecisionTree): CustomDecisionTree {
   return {
     ...tree,
     id: generateId('ctree'),
-    title: `${tree.title} (copy)`,
+    title: duplicateTreeTitle(tree.title, existingTitles),
     source: 'manual',
     sourceCaseId: undefined,
     nodes,
@@ -604,76 +624,94 @@ export interface TreeLayout {
 }
 
 /**
- * Compute a top-to-bottom layered layout for a custom tree. Depth comes from the
- * longest path from a root along non-self branches; disconnected nodes are placed
- * in a trailing row. Pure and deterministic so it can be unit-tested.
+ * Compute a top-to-bottom tidy-tree layout: depth controls the y (row) and the
+ * subtree position controls x, so children fan out directly beneath their
+ * parent and the root sits at the top center. Structural branches (from != to)
+ * form a spanning tree; extra links are still drawn as connectors. Manual (drag)
+ * positions override the auto position. Pure and deterministic (unit-tested).
  */
 export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
   const nodeById = new Map(tree.nodes.map((node) => [node.id, node]))
+  const order = new Map(tree.nodes.map((node, index) => [node.id, index]))
   const structuralBranches = tree.branches.filter(
     (branch) => branch.fromNodeId !== branch.toNodeId && nodeById.has(branch.fromNodeId) && nodeById.has(branch.toNodeId),
   )
 
-  const incoming = new Map<string, number>()
-  for (const node of tree.nodes) incoming.set(node.id, 0)
-  for (const branch of structuralBranches) incoming.set(branch.toNodeId, (incoming.get(branch.toNodeId) ?? 0) + 1)
+  // Each node keeps its first structural parent so it sits under one parent.
+  const parentOf = new Map<string, string>()
+  for (const branch of structuralBranches) {
+    if (!parentOf.has(branch.toNodeId)) parentOf.set(branch.toNodeId, branch.fromNodeId)
+  }
+  // Break any parent chain that loops back on itself.
+  for (const [child] of [...parentOf]) {
+    const seen = new Set<string>()
+    let cursor: string | undefined = child
+    while (cursor !== undefined) {
+      if (seen.has(cursor)) {
+        parentOf.delete(child)
+        break
+      }
+      seen.add(cursor)
+      cursor = parentOf.get(cursor)
+    }
+  }
 
-  const roots = tree.nodes.filter((node) => node.type === 'root')
-  const rootIds = (roots.length ? roots : tree.nodes.filter((node) => (incoming.get(node.id) ?? 0) === 0))
-    .map((node) => node.id)
-  const startIds = rootIds.length ? rootIds : tree.nodes.length ? [tree.nodes[0].id] : []
+  const childrenOf = new Map<string, string[]>()
+  for (const node of tree.nodes) {
+    const parent = parentOf.get(node.id)
+    if (parent !== undefined) childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), node.id])
+  }
+  for (const [id, kids] of childrenOf) {
+    childrenOf.set(id, [...kids].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)))
+  }
+
+  const typeRoots = tree.nodes.filter((node) => node.type === 'root' && !parentOf.has(node.id)).map((node) => node.id)
+  const orphanRoots = tree.nodes.filter((node) => !parentOf.has(node.id)).map((node) => node.id)
+  const rootIds = typeRoots.length
+    ? [...typeRoots, ...orphanRoots.filter((id) => !typeRoots.includes(id))]
+    : orphanRoots
 
   const depth = new Map<string, number>()
-  for (const id of startIds) depth.set(id, 0)
-  const cap = tree.nodes.length * (structuralBranches.length + 1) + 1
-  for (let i = 0; i < cap; i += 1) {
-    let changed = false
-    for (const branch of structuralBranches) {
-      const fromDepth = depth.get(branch.fromNodeId)
-      if (fromDepth === undefined) continue
-      const nextDepth = fromDepth + 1
-      if ((depth.get(branch.toNodeId) ?? -1) < nextDepth) {
-        depth.set(branch.toNodeId, nextDepth)
-        changed = true
-      }
+  const col = new Map<string, number>()
+  const visited = new Set<string>()
+  let nextCol = 0
+
+  const assign = (id: string, currentDepth: number) => {
+    if (visited.has(id)) return
+    visited.add(id)
+    depth.set(id, currentDepth)
+    const kids = (childrenOf.get(id) ?? []).filter((kid) => !visited.has(kid))
+    if (kids.length === 0) {
+      col.set(id, nextCol)
+      nextCol += 1
+      return
     }
-    if (!changed) break
+    for (const kid of kids) assign(kid, currentDepth + 1)
+    const first = col.get(kids[0]) ?? nextCol
+    const last = col.get(kids[kids.length - 1]) ?? first
+    col.set(id, (first + last) / 2)
   }
 
-  const maxAssigned = depth.size ? Math.max(...depth.values()) : 0
-  for (const node of tree.nodes) {
-    if (!depth.has(node.id)) depth.set(node.id, maxAssigned + 1)
-  }
-
-  const rows = new Map<number, string[]>()
-  for (const node of tree.nodes) {
-    const d = depth.get(node.id) ?? 0
-    rows.set(d, [...(rows.get(d) ?? []), node.id])
-  }
+  for (const id of rootIds) assign(id, 0)
+  // Any node not reached (e.g. caught in a cycle) becomes its own small tree.
+  for (const node of tree.nodes) if (!visited.has(node.id)) assign(node.id, 0)
 
   const rowStepX = CANVAS_NODE_WIDTH + CANVAS_GAP_X
-  const maxRow = Math.max(1, ...[...rows.values()].map((ids) => ids.length))
-  const autoWidth = Math.max(CANVAS_NODE_WIDTH, maxRow * rowStepX - CANVAS_GAP_X)
+  const rowStepY = CANVAS_NODE_HEIGHT + CANVAS_GAP_Y
 
-  // Auto-layout: each row is centered horizontally so the root sits top-center
-  // and branches fan out evenly beneath their parents.
   const positioned = new Map<string, PositionedNode>()
-  for (const [d, ids] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
-    const rowWidth = ids.length * rowStepX - CANVAS_GAP_X
-    const startX = (autoWidth - rowWidth) / 2
-    ids.forEach((id, index) => {
-      const node = nodeById.get(id)!
-      positioned.set(id, {
-        node,
-        depth: d,
-        x: startX + index * rowStepX,
-        y: d * (CANVAS_NODE_HEIGHT + CANVAS_GAP_Y),
-      })
+  for (const node of tree.nodes) {
+    positioned.set(node.id, {
+      node,
+      depth: depth.get(node.id) ?? 0,
+      x: (col.get(node.id) ?? 0) * rowStepX,
+      y: (depth.get(node.id) ?? 0) * rowStepY,
     })
   }
 
-  // Honor saved manual positions (from dragging in unlocked mode). Un-dragged
-  // nodes keep their deterministic auto position.
+  // Honor saved manual positions (from dragging). Un-dragged nodes keep the
+  // deterministic auto position, so Auto-layout (clearing x/y) always repairs
+  // a tree back into a clean top-down shape.
   for (const node of tree.nodes) {
     if (typeof node.x === 'number' && typeof node.y === 'number') {
       const p = positioned.get(node.id)
@@ -684,7 +722,6 @@ export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
     }
   }
 
-  // Content bounds from the final positions (covers dragged-out nodes too).
   let width = CANVAS_NODE_WIDTH
   let height = CANVAS_NODE_HEIGHT
   for (const p of positioned.values()) {
@@ -701,6 +738,17 @@ export function layoutCustomTree(tree: CustomDecisionTree): TreeLayout {
   }
 
   return { nodes: [...positioned.values()], edges, width, height }
+}
+
+/** The id of the deepest node in the auto-layout (used to append new nodes). */
+export function deepestNodeId(tree: CustomDecisionTree): string | undefined {
+  if (tree.nodes.length === 0) return undefined
+  const layout = layoutCustomTree(tree)
+  let deepest = layout.nodes[0]
+  for (const positioned of layout.nodes) {
+    if (positioned.depth > deepest.depth) deepest = positioned
+  }
+  return deepest.node.id
 }
 
 /** Presentational tone for an outcome node, inferred from its title. Not stored. */

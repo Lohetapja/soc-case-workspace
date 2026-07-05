@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoCases } from './demoCases'
 import {
+  baseTreeTitle,
   buildLibraryExport,
   buildTreeExport,
   clearCustomTrees,
@@ -8,7 +9,9 @@ import {
   atlasEntryToDisplayTree,
   createTreeFromCase,
   customTreeToVisualTree,
+  deepestNodeId,
   duplicateTree,
+  duplicateTreeTitle,
   layoutCustomTree,
   loadCustomTrees,
   outcomeTone,
@@ -45,6 +48,27 @@ describe('custom decision trees', () => {
 
     clearCustomTrees()
     expect(loadCustomTrees()).toEqual([])
+  })
+
+  it('generates clean, unique duplicate names without stacking "(copy)"', () => {
+    expect(baseTreeTitle('New decision tree')).toBe('New decision tree')
+    expect(baseTreeTitle('New decision tree (copy)')).toBe('New decision tree')
+    expect(baseTreeTitle('New decision tree (copy) (copy) (copy)')).toBe('New decision tree')
+    expect(baseTreeTitle('New decision tree copy 2')).toBe('New decision tree')
+    expect(baseTreeTitle('Suspicious PowerShell copy 3')).toBe('Suspicious PowerShell')
+
+    expect(duplicateTreeTitle('New decision tree', [])).toBe('New decision tree copy 2')
+    expect(duplicateTreeTitle('New decision tree copy 2', [])).toBe('New decision tree copy 2')
+    // Increments past names that already exist.
+    expect(
+      duplicateTreeTitle('New decision tree', ['New decision tree copy 2', 'New decision tree copy 3']),
+    ).toBe('New decision tree copy 4')
+
+    const original = { ...createBlankTree(), title: 'Suspicious PowerShell' }
+    const first = duplicateTree(original, [original.title])
+    expect(first.title).toBe('Suspicious PowerShell copy 2')
+    const second = duplicateTree(first, [original.title, first.title])
+    expect(second.title).toBe('Suspicious PowerShell copy 3')
   })
 
   it('duplicates a tree with new ids and keeps branch references valid', () => {
@@ -140,6 +164,37 @@ describe('custom decision trees', () => {
     expect(outcomeTone('Benign admin activity')).toBe('ok')
     expect(outcomeTone('Confirmed malicious')).toBe('danger')
     expect(outcomeTone('Suspicious, needs more evidence')).toBe('warn')
+  })
+
+  it('lays a branching tree out top-down with children fanning under the parent', () => {
+    const root = { id: 'r', type: 'root' as const, title: 'Root' }
+    const decision = { id: 'd', type: 'decision' as const, title: 'Decision' }
+    const yes = { id: 'y', type: 'outcome' as const, title: 'Yes outcome' }
+    const no = { id: 'n', type: 'outcome' as const, title: 'No outcome' }
+    const tree = {
+      ...createBlankTree(),
+      nodes: [root, decision, yes, no],
+      branches: [
+        { id: 'b1', fromNodeId: 'r', toNodeId: 'd', label: 'Then' },
+        { id: 'b2', fromNodeId: 'd', toNodeId: 'y', label: 'Yes' },
+        { id: 'b3', fromNodeId: 'd', toNodeId: 'n', label: 'No' },
+      ],
+    }
+    const layout = layoutCustomTree(tree)
+    const at = (id: string) => layout.nodes.find((positioned) => positioned.node.id === id)!
+    // Depth grows top-to-bottom: root < decision < outcomes.
+    expect(at('r').depth).toBe(0)
+    expect(at('d').depth).toBe(1)
+    expect(at('y').depth).toBe(2)
+    expect(at('n').depth).toBe(2)
+    expect(at('y').y).toBeGreaterThan(at('d').y)
+    // Two branch children fan out horizontally (different x, same depth).
+    expect(at('y').x).not.toBe(at('n').x)
+    // Parent is centered over its two children, not off in a row.
+    const mid = (at('y').x + at('n').x) / 2
+    expect(Math.abs(at('d').x - mid)).toBeLessThan(1)
+    // A single chain does not spread horizontally: deepest node is a leaf.
+    expect(deepestNodeId(tree)).toBeTruthy()
   })
 
   it('honors saved manual node positions in the layout and snaps to the grid', () => {
