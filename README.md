@@ -2,9 +2,16 @@
 
 > Turn messy alerts into structured SOC cases.
 
-**SOC Case Workspace** is an educational, frontend-only investigation workspace
-that models how a SOC analyst turns a raw alert into a structured,
-evidence-backed case and then into a reviewable Markdown report.
+**SOC Case Workspace** is a local-first, browser-based cybersecurity portfolio
+workbench. It turns synthetic or sanitized alert details into structured SOC
+cases with evidence, a timeline, analyst reasoning, MITRE ATT&CK and framework
+mapping, remediation, and report export. It models how a SOC analyst works a case
+from alert intake to an evidence-backed, reviewable report.
+
+This is a learning, training, and portfolio project, not a production tool. It
+runs entirely in your browser, uses only synthetic data, and makes no live
+connections. Start with the **[live demo](https://lohetapja.github.io/SOC-Case-Workspace/)**
+and the reviewer path below.
 
 ## Live demo
 
@@ -51,28 +58,19 @@ browser-only workflow with localStorage persistence.
 This keeps the demo lower risk, easy to run, and suitable for synthetic data,
 sanitized notes, labs, mentoring, portfolio review, and local practice.
 
-## What this demonstrates
+## What this project demonstrates
 
-- **SOC case structuring** — moving from an alert summary to a case with context,
-  evidence, questions, conclusions, and closure.
-- **Evidence tracking** — recording artifacts and observations as concrete
-  evidence rather than loose notes.
-- **Timeline building** — reconstructing activity in chronological order.
-- **Decision journal discipline** — documenting analyst questions, assumptions,
-  answers, and rationale.
-- **Findings** — writing conclusions that link back to supporting evidence and
-  timeline events.
-- **MITRE ATT&CK mapping** — manually mapping analyst-authored findings to a
-  curated educational ATT&CK subset with rationale and confidence.
-- **Closure reasoning** — recording verdict, status, impact, next action, and
-  rationale.
-- **Report export** — generating a clean Markdown investigation report from the
-  structured case.
-- **Visual investigation** — exploring relationships through Artifact Map and
-  Case Graph views.
-- **AI-assisted project building / documentation discipline** — the project
-  includes planning docs, decision records, scoped milestones, synthetic-data
-  guardrails, and a consistent build workflow.
+- Structured SOC investigation workflow, from alert intake to a defensible report.
+- Evidence handling and log-source awareness (what each source can and cannot prove).
+- Timeline building to reconstruct the order of activity.
+- Analyst decision journaling for questions, assumptions, and rationale.
+- KQL / Splunk SPL / Elastic-style query documentation.
+- False-positive reasoning and how benign explanations were ruled out.
+- MITRE ATT&CK mapping plus NIST CSF / CIS Controls / ISO 27001 awareness.
+- Vulnerability tracking and remediation verification.
+- Business and stakeholder summary writing.
+- Local-first security boundaries with synthetic data only.
+- Report handoff via Markdown and a static read-only HTML export.
 
 ## Job-market aligned analyst skills demonstrated
 
@@ -102,23 +100,24 @@ you can show:
 This is a learning and portfolio workbench. It is **not production-ready**, does
 not replace real SOC tooling, and makes no live connections.
 
-## What this is not
+## Deliberately out of scope
 
-- **Not a SIEM.** It does not ingest logs, run detections, or query live data.
-- **Not an EDR.** It does not inspect endpoints, contain hosts, or automate
-  response.
-- **Not a SOAR or ticketing system.** It does not orchestrate response actions,
-  assign production work, or integrate with enterprise queues.
-- **Not a live connector or cloud case-management platform.** It makes no live
-  connections to Sentinel, Defender, Splunk, Elastic, or any cloud service, and
-  uses no API keys or OAuth.
-- **Not a production incident response platform.** There is no multi-user
-  workflow, authentication, backend, database, or server-side recovery.
-- **Not using real incident data.** The bundled examples are synthetic and should
-  not be replaced with customer, employer, or real incident material.
-- **Not automated analysis.** It does not perform containment, malware
-  detonation, AI triage, or automatic ATT&CK generation. The analytical reasoning
-  remains human-authored.
+The following are intentionally left out:
+
+- No backend.
+- No login or user accounts.
+- No OAuth.
+- No cloud sync.
+- No live SIEM / EDR / SOAR integrations.
+- No real log ingestion.
+- No automated response actions.
+- No AI auto-investigation.
+- No offensive playbooks.
+- No production or real incident data.
+
+This is on purpose. The project demonstrates analyst reasoning and safe local
+training, not production tooling. All analysis stays human-authored, and the app
+makes no live connections.
 
 ## Recommended reviewer path (~60 seconds)
 
@@ -143,75 +142,94 @@ Tip: the app is local-first. You can freely edit a sample case and use
 
 ## Visual walkthrough
 
-SOC Case Workspace is designed to make investigation structure visible:
-evidence, timeline, questions, findings, MITRE rationale, closure, and
-reporting.
+A guided tour of how SOC Case Workspace makes investigation structure visible.
+All screenshots use synthetic data.
 
-### 1. Overview
+### 1. Overview and reviewer path
 
-![Overview: Local-first SOC case workspace overview.](assets/screenshots/Overview.jpg)
+![SOC Case Workspace overview and reviewer path.](assets/screenshots/overview.jpg)
 
-_Local-first SOC case workspace overview._
+The starting point. It explains what the app is and offers a short reviewer path
+so a recruiter or analyst can explore a full case in about a minute.
 
-### 2. Sample Case
+### 2. Sample case library
 
-![Sample Case: Synthetic sample cases show the full investigation workflow.](assets/screenshots/Sample_Case.jpg)
+![Synthetic sample-case library.](assets/screenshots/sample-cases.jpg)
 
-_Synthetic sample cases show the full investigation workflow._
+The app ships with fully populated synthetic cases across common scenarios
+(phishing to PowerShell, impossible travel, malware/EDR, and more), each with a
+skills matrix mapping it to analyst roles.
 
-### 3. Cases
+### 3. Case workspace
 
-![Cases: Case list for opening, reviewing, and managing local cases.](assets/screenshots/Cases.jpg)
+![Local case list and workspace.](assets/screenshots/cases.jpg)
 
-_Case list for opening, reviewing, and managing local cases._
+Cases are stored locally in the browser and can be opened for investigation. You
+can edit any sample case or create your own, and reset to clean demo data at any
+time.
 
-### 4. Evidence
+### 4. Evidence handling
 
-![Evidence: Evidence tracking keeps observations tied to the investigation.](assets/screenshots/Evidence.jpg)
+![Evidence tracking tied back to the case.](assets/screenshots/evidence.jpg)
 
-_Evidence tracking keeps observations tied to the investigation._
+Evidence is recorded as concrete, factual artifacts and observations, each linked
+back to the case rather than kept as loose notes.
 
-### 5. Timeline
+### 5. Timeline and analyst reasoning
 
-![Timeline: Timeline view reconstructs the sequence of activity.](assets/screenshots/Timeline.jpg)
+![Timeline of activity.](assets/screenshots/timeline.jpg)
 
-_Timeline view reconstructs the sequence of activity._
+![Decision journal of analyst questions and rationale.](assets/screenshots/decision-journal.jpg)
 
-### 6. Decision Journal
+The project deliberately separates the sequence of events (Timeline) from analyst
+questions, uncertainty, and rationale (Decision Journal), so the reasoning behind
+a conclusion stays visible.
 
-![Decision Journal: Analyst questions and decisions keep reasoning visible.](assets/screenshots/Decision_Journal.jpg)
+### 6. ATT&CK and framework rationale
 
-_Analyst questions and decisions keep reasoning visible._
+![MITRE ATT&CK mapping with rationale.](assets/screenshots/mitre-attack-mapping.jpg)
 
-### 7. MITRE ATT&CK Mapping
+Mappings are analyst-authored against a curated educational ATT&CK subset. Each is
+meant to be tied to evidence with a short rationale and a confidence level, not
+just a technique label.
 
-![MITRE ATT&CK Mapping: MITRE mappings include rationale instead of unsupported labels.](assets/screenshots/MITRE_ATT%26CK_Mapping.jpg)
+### 7. Investigation visuals
 
-_MITRE mappings include rationale instead of unsupported labels._
+![Artifact Map showing relationships and gaps.](assets/screenshots/artifact-map.jpg)
 
-### 8. Artifact Map
+The Artifact Map helps a reviewer see how entities and evidence relate, and where
+the investigation still has gaps.
 
-![Artifact Map: Artifact relationships and investigation gaps help reviewers see what connects and what is missing.](assets/screenshots/Artifact_Map.jpg)
+### 8. Report output
 
-_Artifact relationships and investigation gaps help reviewers see what connects and what is missing._
+![Markdown report export.](assets/screenshots/reports.jpg)
 
-### 9. Analyst Guide
+A structured case exports to a clean Markdown report, with a static read-only HTML
+export for sharing a case summary.
 
-![Analyst Guide: Local guidance helps junior analysts understand what each section is for.](assets/screenshots/Analyst_Guide.jpg)
+### 9. Decision Atlas
 
-_Local guidance helps junior analysts understand what each section is for._
+![Decision Atlas reusable reasoning library.](assets/screenshots/decision-atlas.jpg)
 
-### 10. Reports
+Decision Atlas is a reusable reasoning aid, not automation: defensive decision
+paths, an artifact reference, and analyst checklists that link back to the sample
+cases.
 
-![Reports: Markdown report export turns the case into a portable review artifact.](assets/screenshots/Reports.jpg)
+### 10. Custom / Lab Trees visual editor
 
-_Markdown report export turns the case into a portable review artifact._
+![Custom / Lab Trees visual canvas editor.](assets/screenshots/custom-tree-editor.jpg)
 
-### 11. Settings
+A local-only visual canvas for user-authored reasoning templates. Trees render
+top-to-bottom with colored nodes and connectors, and stay in browser storage
+unless you export them.
 
-![Settings: Import/export and local data controls keep the workflow browser-first.](assets/screenshots/Settings.jpg)
+### 11. Local-first settings and data controls
 
-_Import/export and local data controls keep the workflow browser-first._
+![Local-first settings and data controls.](assets/screenshots/settings.jpg)
+
+Everything lives in browser `localStorage`. Settings cover JSON import/export,
+appearance, and demo-data reset, reinforcing the synthetic-data, local-first
+safety boundaries.
 
 ## Key features
 
@@ -232,6 +250,8 @@ _Import/export and local data controls keep the workflow browser-first._
   ethical practice investigations.
 - Artifact Map and Case Graph views for exploring relationships and
   investigation flow.
+- Decision Atlas: defensive decision trees, an Artifact Atlas reference,
+  playbook checklists, and a local-only visual editor for Custom / Lab Trees.
 - Workspace-level Evidence, Timeline, Decision Journal, and MITRE views across
   all cases.
 - Optional human-reviewed Agent Contributions for pasted external analysis;
@@ -282,31 +302,24 @@ demonstrated and which case shows it.
 
 ## Decision Atlas
 
-**Decision Atlas** is a local library of reusable analyst reasoning paths and
-private decision canvases: for recurring scenarios it shows what evidence
-matters, which questions to ask, what outcomes are plausible, and what should be
-documented.
+**Decision Atlas** is a local library of reusable analyst reasoning. It is a
+thinking aid, not an automated decision engine, and entries link back to the
+synthetic sample cases where the reasoning can be applied. It has four tabs:
 
-First entries included:
+- **Defensive Trees** — reusable decision paths for common defensive scenarios
+  (Suspicious PowerShell, Phishing Email Triage, Password Spray / Suspicious
+  Sign-ins), rendered as visual top-to-bottom decision trees.
+- **Artifact Atlas** — a defensive reference for common security artifacts: where
+  they appear, what fields to inspect, what looks suspicious, what benign
+  explanations exist, and what an artifact can and cannot prove on its own.
+- **Playbooks** — local checklists for analyst reasoning on recurring scenarios.
+- **Custom / Lab Trees** — local-only, user-authored visual reasoning templates,
+  including blank canvases, editable copies of the seeded defensive trees, and
+  drafts generated from analysed cases.
 
-- **Defensive Trees** — Suspicious PowerShell, Phishing Email Triage, Password
-  Spray / Suspicious Sign-ins.
-- **Custom / Lab Trees** — user-authored, local-only editable decision trees
-  for private notes, authorized learning, and case-derived draft reasoning.
-- **Playbooks** — reusable investigation flows for PowerShell,
-  phishing-to-execution, and password-spray triage.
-
-Decision Atlas is a thinking aid, not an automated decision engine. It is not
-a hacking tutorial, a playbook automation system, or a replacement for real SOC
-tooling, and entries link back to the synthetic sample cases where the
-reasoning can be applied.
-
-Current tabs are **Defensive Trees**, **Custom / Lab Trees**, and **Playbooks**.
-Custom / Lab Trees are user-authored, local-only editable decision trees,
-including drafts created from analysed cases and editable copies of safe
-defensive examples. They stay in browser `localStorage` unless the user exports
-them. The project does not ship payloads, exploit steps, bypasses, weaponized
-commands, or offensive procedures.
+Everything stays in browser `localStorage` unless you export it. The project ships
+**no offensive procedures, no payloads, no exploit steps, and no bypass
+instructions**, and nothing is uploaded, executed, or shared.
 
 ## Core workflow
 
@@ -350,9 +363,10 @@ Practical next items:
   formatting refinements.
 - Accessibility pass for keyboard flow, focus states, contrast, and screen-reader
   labels.
-- Optional read-only HTML export for sharing a static case summary.
 - Continued Artifact Map polish for small screens, touch interaction, and
   relationship highlighting clarity.
+- Layout presets or customizable dashboard panels for the Custom / Lab Trees
+  editor.
 
 ## Current limitations
 
